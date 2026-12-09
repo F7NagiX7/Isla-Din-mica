@@ -2,6 +2,7 @@ package com.f7nagix7.isladinamica
 
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -15,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.f7nagix7.isladinamica.isla.ContenidoIsla
@@ -32,6 +34,7 @@ class PersonalizarActivity : Activity() {
     private lateinit var previa: IslaView
     private lateinit var filaColores: LinearLayout
     private lateinit var txtColor: TextView
+    private lateinit var swRebote: Switch
 
     /** 0 = isla en reposo, 1 = expandida (en la vista previa). */
     private var progresoPrevia = 0f
@@ -66,6 +69,7 @@ class PersonalizarActivity : Activity() {
             val pos = when (id) {
                 R.id.posIzq -> Ajustes.POS_IZQUIERDA
                 R.id.posDer -> Ajustes.POS_DERECHA
+                R.id.posManual -> Ajustes.POS_MANUAL
                 else -> Ajustes.POS_CENTRO
             }
             prefs.edit().putString(Ajustes.POSICION, pos).apply()
@@ -85,6 +89,24 @@ class PersonalizarActivity : Activity() {
             Ajustes.OPACIDAD_MIN, 100, Ajustes.DEF_OPACIDAD_PCT) { "$it %" }
         deslizador(R.id.deslDuracion, "Tiempo en pantalla", Ajustes.DURACION_NOTIF_S,
             Ajustes.DURACION_MIN, Ajustes.DURACION_MAX, Ajustes.DEF_DURACION_NOTIF_S) { "$it s" }
+
+        deslizador(R.id.deslVelocidad, "Velocidad", Ajustes.ANIM_VELOCIDAD_PCT,
+            Ajustes.VEL_MIN, Ajustes.VEL_MAX, Ajustes.DEF_ANIM_VELOCIDAD_PCT) { "$it %" }
+
+        // --- Rebote de la animación ---
+        val filaRebote = findViewById<View>(R.id.filaRebote)
+        filaRebote.findViewById<TextView>(R.id.filaTitulo).text = "Rebote al expandir"
+        filaRebote.findViewById<TextView>(R.id.filaDesc).text = "La isla se pasa un poco y vuelve, como un resorte"
+        swRebote = filaRebote.findViewById(R.id.filaSwitch)
+        swRebote.isChecked = Ajustes.rebote(prefs)
+        swRebote.setOnCheckedChangeListener { _, activo ->
+            prefs.edit().putBoolean(Ajustes.ANIM_REBOTE, activo).apply()
+        }
+        filaRebote.setOnClickListener { swRebote.toggle() }
+
+        findViewById<Button>(R.id.btnEditor).setOnClickListener {
+            startActivity(Intent(this, EditorActivity::class.java))
+        }
 
         // --- Colores ---
         filaColores = findViewById(R.id.filaColores)
@@ -107,6 +129,14 @@ class PersonalizarActivity : Activity() {
     override fun onResume() {
         super.onResume()
         IslaHub.vistaPrevia(true)
+        refrescarDesdeAjustes() // por si el editor visual cambió algo
+    }
+
+    private fun refrescarDesdeAjustes() {
+        for ((clave, par) in barras) par.first.progress = prefs.getInt(clave, par.second)
+        marcarPosicion(findViewById(R.id.grupoPosicion))
+        swRebote.isChecked = Ajustes.rebote(prefs)
+        actualizarPrevia()
     }
 
     override fun onPause() {
@@ -147,6 +177,7 @@ class PersonalizarActivity : Activity() {
             when (Ajustes.posicion(prefs)) {
                 Ajustes.POS_IZQUIERDA -> R.id.posIzq
                 Ajustes.POS_DERECHA -> R.id.posDer
+                Ajustes.POS_MANUAL -> R.id.posManual
                 else -> R.id.posCentro
             }
         )
@@ -188,6 +219,7 @@ class PersonalizarActivity : Activity() {
             par.first.progress = prefs.getInt(clave, par.second)
         }
         marcarPosicion(findViewById(R.id.grupoPosicion))
+        swRebote.isChecked = Ajustes.rebote(prefs)
         crearMuestrasColor()
         actualizarPrevia()
         Toast.makeText(this, "Valores restablecidos", Toast.LENGTH_SHORT).show()
@@ -206,8 +238,9 @@ class PersonalizarActivity : Activity() {
         animPrevia?.cancel()
         val expandir = progresoPrevia < 0.5f
         animPrevia = ValueAnimator.ofFloat(progresoPrevia, if (expandir) 1f else 0f).apply {
-            duration = if (expandir) 420 else 320
-            interpolator = if (expandir) OvershootInterpolator(0.9f) else DecelerateInterpolator(2f)
+            duration = Ajustes.duracion(prefs, if (expandir) 420L else 320L)
+            interpolator = if (expandir && Ajustes.rebote(prefs)) OvershootInterpolator(0.9f)
+                           else DecelerateInterpolator(2f)
             addUpdateListener {
                 progresoPrevia = it.animatedValue as Float
                 actualizarPrevia()
@@ -235,6 +268,12 @@ class PersonalizarActivity : Activity() {
         val x = when (Ajustes.posicion(prefs)) {
             Ajustes.POS_IZQUIERDA -> lateral
             Ajustes.POS_DERECHA -> anchoMarco - w - lateral
+            Ajustes.POS_MANUAL -> {
+                // Misma proporción que en la pantalla real.
+                val pantallaDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
+                val centroPx = Ajustes.centroXDp(prefs, pantallaDp.toInt()) / pantallaDp * anchoMarco
+                centroPx.toInt() - w / 2
+            }
             else -> (anchoMarco - w) / 2
         }.coerceIn(borde, (anchoMarco - w - borde).coerceAtLeast(borde))
         // La vista previa es más baja que la pantalla real: la distancia se reduce a la mitad.

@@ -4,17 +4,23 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import com.f7nagix7.isladinamica.Ajustes
+import com.f7nagix7.isladinamica.MainActivity
+import kotlin.math.abs
 
 /**
  * Crea, coloca, anima y quita la ventana flotante de la isla.
@@ -39,6 +45,46 @@ class IslaController(private val context: Context) {
     private var animador: ValueAnimator? = null
 
     private val colapsarTarea = Runnable { colapsar() }
+    private var contenidoActual: ContenidoIsla? = null
+
+    /**
+     * Gestos sobre la isla:
+     *  - tocar (expandida): abre el contenido y cierra la isla
+     *  - deslizar hacia arriba (expandida): cierra la isla
+     *  - mantener presionada (en reposo): abre la app Isla Dinámica
+     */
+    private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent?): Boolean = true
+
+        override fun onSingleTapUp(e: MotionEvent?): Boolean {
+            if (estado == Estado.EXPANDIDA) {
+                contenidoActual?.alTocar?.invoke()
+                colapsar()
+            }
+            return true
+        }
+
+        override fun onLongPress(e: MotionEvent?) {
+            if (estado == Estado.REPOSO) abrirApp()
+        }
+
+        override fun onFling(e1: MotionEvent?, e2: MotionEvent?, vx: Float, vy: Float): Boolean {
+            if (estado == Estado.EXPANDIDA && vy < -400f && abs(vy) > abs(vx)) {
+                colapsar()
+                return true
+            }
+            return false
+        }
+    })
+
+    private fun abrirApp() {
+        vista?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        runCatching {
+            context.startActivity(
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
 
     private fun dp(v: Int): Int = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics
@@ -85,6 +131,10 @@ class IslaController(private val context: Context) {
         val x = when (Ajustes.posicion(prefs)) {
             Ajustes.POS_IZQUIERDA -> lateral
             Ajustes.POS_DERECHA -> pantalla - ancho - lateral
+            Ajustes.POS_MANUAL -> {
+                val pantallaDp = (pantalla / context.resources.displayMetrics.density).toInt()
+                dp(Ajustes.centroXDp(prefs, pantallaDp)) - ancho / 2
+            }
             else -> (pantalla - ancho) / 2
         }
         val maxX = (pantalla - ancho - borde).coerceAtLeast(borde)
@@ -108,6 +158,14 @@ class IslaController(private val context: Context) {
             aplicarAjustes()
         }
 
+    /** true mientras el editor visual está abierto: la isla real se quita para no duplicarla. */
+    var pausada: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            aplicarAjustes()
+        }
+
     private fun visibleEnReposo() = Ajustes.siempreVisible(prefs) || vistaPrevia
 
     // ---- API pública ----
@@ -116,7 +174,7 @@ class IslaController(private val context: Context) {
     fun aplicarAjustes() {
         params.y = dp(Ajustes.margenSupDp(prefs))
         vista?.let { aplicarApariencia(it) }
-        if (!Ajustes.islaActiva(prefs)) {
+        if (!Ajustes.islaActiva(prefs) || pausada) {
             cancelarTodo()
             quitarVentana()
             return
@@ -134,19 +192,16 @@ class IslaController(private val context: Context) {
 
     /** Expande la isla mostrando un contenido durante unos segundos. */
     fun mostrarContenido(c: ContenidoIsla) {
-        if (!Ajustes.islaActiva(prefs)) return
+        if (!Ajustes.islaActiva(prefs) || pausada) return
         handler.removeCallbacks(colapsarTarea)
 
         val v = vista ?: agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 0f)
         v.contenido = c
-        v.setOnClickListener {
-            c.alTocar?.invoke()
-            colapsar()
-        }
+        contenidoActual = c
         estado = Estado.EXPANDIDA
         animarA(
             anchoExpandida(), altoExpandida(), contenidoFinal = 1f, alfaFinal = 1f,
-            duracion = 420, rebote = true
+            duracion = Ajustes.duracion(prefs, 420), rebote = Ajustes.rebote(prefs)
         )
         handler.postDelayed(colapsarTarea, Ajustes.duracionNotifMs(prefs))
     }
@@ -155,16 +210,15 @@ class IslaController(private val context: Context) {
     fun colapsar() {
         handler.removeCallbacks(colapsarTarea)
         val v = vista ?: return
-        v.setOnClickListener(null)
-        v.isClickable = false
 
         val ocultarAlFinal = !Ajustes.islaActiva(prefs) || !visibleEnReposo()
         animarA(
             anchoReposo(), altoReposo(), contenidoFinal = 0f,
             alfaFinal = if (ocultarAlFinal) 0f else 1f,
-            duracion = 320, rebote = false
+            duracion = Ajustes.duracion(prefs, 320), rebote = false
         ) {
             vista?.contenido = null
+            contenidoActual = null
             if (ocultarAlFinal) {
                 quitarVentana()
             } else {
@@ -186,6 +240,7 @@ class IslaController(private val context: Context) {
         params.x = xPara(ancho)
         val nueva = IslaView(context)
         aplicarApariencia(nueva)
+        nueva.setOnTouchListener { _, ev -> detector.onTouchEvent(ev) }
         nueva.alpha = alfaInicial
         vista = nueva
         wm.addView(nueva, params)

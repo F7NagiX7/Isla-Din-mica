@@ -91,15 +91,26 @@
                     <RadioButton
                         android:id="@+id/posCentro"
                         style="@style/Segmento"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
                         android:text="Centro" />
 
                     <RadioButton
                         android:id="@+id/posDer"
                         style="@style/Segmento"
                         android:text="Derecha" />
+
+                    <RadioButton
+                        android:id="@+id/posManual"
+                        style="@style/Segmento"
+                        android:layout_marginStart="4dp"
+                        android:text="Manual" />
                 </RadioGroup>
+
+                <Button
+                    android:id="@+id/btnEditor"
+                    style="@style/BotonSec"
+                    android:text="Abrir editor visual" />
 
                 <include
                     android:id="@+id/deslMargen"
@@ -159,6 +170,22 @@
                 <include
                     android:id="@+id/deslDuracion"
                     layout="@layout/fila_deslizador" />
+            </LinearLayout>
+
+            <!-- Animaciones -->
+            <LinearLayout style="@style/Tarjeta">
+
+                <TextView
+                    style="@style/TituloTarjeta"
+                    android:text="Animaciones" />
+
+                <include
+                    android:id="@+id/deslVelocidad"
+                    layout="@layout/fila_deslizador" />
+
+                <include
+                    android:id="@+id/filaRebote"
+                    layout="@layout/fila_interruptor" />
             </LinearLayout>
 
             <Button

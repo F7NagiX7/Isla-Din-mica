@@ -32,4 +32,9 @@ object IslaHub {
     fun vistaPrevia(activa: Boolean) {
         controlador?.vistaPrevia = activa
     }
+
+    /** Quita la isla real mientras el editor visual dibuja la suya. */
+    fun pausar(activa: Boolean) {
+        controlador?.pausada = activa
+    }
 }

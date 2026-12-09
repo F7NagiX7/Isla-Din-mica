@@ -36,6 +36,7 @@ Todas las versiones usan la misma firma, así que cada APK nuevo se instala enci
 app/src/main/java/com/f7nagix7/isladinamica/
 ├── MainActivity.kt               Pantalla principal (permisos, modo, notificaciones)
 ├── PersonalizarActivity.kt       Personalización con vista previa en vivo
+├── EditorActivity.kt / EditorView.kt   Editor visual: mover y redimensionar con los dedos
 ├── IslaAccessibilityService.kt   Servicio que mantiene la isla en pantalla
 ├── NotificacionesService.kt      Recibe notificaciones y las manda a la isla
 ├── Ajustes.kt                    Claves y valores por defecto de la configuración
@@ -78,27 +79,38 @@ Estados: ✅ terminado y compilado · 🔄 en curso · ⏳ pendiente
 - ✅ Botones «Probar en la isla real» y «Restablecer valores»
 - ✅ **Arreglo de la notificación doble:** la app detecta qué apps muestran ventana emergente (importancia alta) y lleva directo a su ajuste para quitarla. La notificación sigue sonando y saliendo en la isla
 
-### Fase 4: Editor visual y animaciones ⏳
-- ⏳ Editor a pantalla completa: arrastrar la isla (posición manual) y redimensionarla con los dedos
-- ⏳ Ajustes de animación: velocidad, rebote, activar/desactivar
-- ⏳ Deslizar la isla hacia arriba para descartar la notificación
+### Fase 4: Editor visual, gestos y animaciones ✅
+- ✅ **Editor visual** a pantalla completa: arrastras la isla para moverla y los puntos blancos para cambiar ancho y altura. Guardar / Cancelar / Centrar
+- ✅ Posición **Manual** (se guarda el centro; al expandirse la isla crece desde ahí)
+- ✅ Gestos: deslizar hacia arriba cierra la isla expandida; mantener presionada la isla abre la app
+- ✅ Ajustes de animación: velocidad (50–200 %) y rebote activable
+- ✅ La isla real se quita mientras el editor está abierto (así no se ve doble)
 
 ### Fase 5: Batería, temporizador y cronómetro ⏳
-- ⏳ Al conectar el cargador: porcentaje y rayo
-- ⏳ Aviso de batería baja
-- ⏳ Temporizador y cronómetro creados desde la app, visibles en la isla con controles
+- ⏳ Al conectar el cargador: rayo y porcentaje; aviso de batería baja
+- ⏳ Temporizador y cronómetro creados desde la app, con pausa y cancelar desde la isla; alarma con vibración al terminar
+- ⏳ Cada evento se activa o desactiva por separado
 
 ### Fase 6: Música ⏳
 - ⏳ Portada, canción y artista de cualquier reproductor (MediaSession)
-- ⏳ Controles: anterior, pausa/reproducir, siguiente
+- ⏳ Controles: anterior, pausa/reproducir, siguiente; deslizar a los lados cambia de canción
+- ⏳ Onda animada con el color de la portada
 
 ### Fase 7: Llamadas ⏳
-- ⏳ Llamada entrante: nombre y botones de contestar/colgar
+- ⏳ Llamada entrante: foto, nombre y botones de contestar/colgar
 - ⏳ Llamada en curso: duración
 
 ### Fase 8: Prioridades y pulido ⏳
 - ⏳ Activar/desactivar cada función por separado
-- ⏳ Lista de apps cuyas notificaciones se muestran
-- ⏳ Prioridad entre funciones (llamada > temporizador > música > ...)
+- ⏳ Si hay dos actividades a la vez (ej. música y temporizador), la segunda pasa a una burbuja junto a la isla
+- ⏳ Reglas por app: qué apps muestran notificación y cuáles no
 - ⏳ Ocultar en pantalla completa (juegos, videos)
 - ⏳ Optimización final para gama baja
+
+### Ideas guardadas para después (del proyecto Arusaky/Dynamic-Island-)
+Solo se tomaron ideas de su README; el código es propio.
+- Letras sincronizadas en la música (se descarta por ahora: necesita internet y más memoria)
+- Eventos cortos: auriculares, Wi-Fi, modo avión, modo de sonido, No molestar
+- Descargas con anillo de progreso, linterna, navegación
+- Historial de notificaciones
+- Si en tu teléfono se nota un tirón al animar: separar la isla en dos ventanas, una de dibujo que no cambia de tamaño y otra invisible que recibe los toques

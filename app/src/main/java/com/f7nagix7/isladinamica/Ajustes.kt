@@ -54,13 +54,22 @@ object Ajustes {
     // Límites de los deslizadores
     const val ANCHO_MIN = 60; const val ANCHO_MAX = 300
     const val ALTO_MIN = 20; const val ALTO_MAX = 60
-    const val MARGEN_MIN = 0; const val MARGEN_MAX = 80
+    const val MARGEN_MIN = 0; const val MARGEN_MAX = 200
     const val OPACIDAD_MIN = 30
     const val DURACION_MIN = 2; const val DURACION_MAX = 10
+
+    // Fase 4: posición manual y animaciones
+    const val POS_MANUAL = "manual"
+    const val CENTRO_X_DP = "centro_x_dp"
+    const val ANIM_VELOCIDAD_PCT = "anim_velocidad_pct"
+    const val ANIM_REBOTE = "anim_rebote"
+    const val DEF_ANIM_VELOCIDAD_PCT = 100
+    const val VEL_MIN = 50; const val VEL_MAX = 200
 
     /** Claves que «Restablecer» devuelve a su valor por defecto. */
     val CLAVES_APARIENCIA = arrayOf(
         ANCHO_DP, ALTO_DP, MARGEN_SUP_DP, POSICION, ESQUINAS_PCT, COLOR, OPACIDAD_PCT, DURACION_NOTIF_S,
+        CENTRO_X_DP, ANIM_VELOCIDAD_PCT, ANIM_REBOTE,
     )
 
     fun prefs(ctx: Context): SharedPreferences =
@@ -90,4 +99,13 @@ object Ajustes {
         val alfa = (opacidadPct(p).coerceIn(OPACIDAD_MIN, 100) * 255 / 100)
         return (color(p) and 0x00FFFFFF) or (alfa shl 24)
     }
+
+    /** Centro horizontal de la isla en modo manual (dp). Por defecto, el centro de la pantalla. */
+    fun centroXDp(p: SharedPreferences, pantallaDp: Int) = p.getInt(CENTRO_X_DP, pantallaDp / 2)
+    fun velocidadPct(p: SharedPreferences) =
+        p.getInt(ANIM_VELOCIDAD_PCT, DEF_ANIM_VELOCIDAD_PCT).coerceIn(VEL_MIN, VEL_MAX)
+    fun rebote(p: SharedPreferences) = p.getBoolean(ANIM_REBOTE, true)
+
+    /** Duración ajustada a la velocidad elegida (200 % = el doble de rápido). */
+    fun duracion(p: SharedPreferences, baseMs: Long): Long = baseMs * 100 / velocidadPct(p)
 }

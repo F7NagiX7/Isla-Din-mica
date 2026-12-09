@@ -32,6 +32,11 @@
             android:exported="false"
             android:label="Personalizar" />
 
+        <activity
+            android:name=".EditorActivity"
+            android:exported="false"
+            android:label="Editar isla" />
+
         <!-- La isla se dibuja desde un servicio de accesibilidad: funciona también
              en teléfonos Android Go, donde el permiso de "mostrar sobre otras apps" no existe. -->
         <service
