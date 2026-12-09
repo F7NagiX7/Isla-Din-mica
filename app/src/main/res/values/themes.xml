@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#FF0A0A0A</color>
+    <color name="tarjeta">#FF161616</color>
+    <color name="borde">#FF262626</color>
+    <color name="texto">#FFF2F2F2</color>
+    <color name="texto_sec">#FF9A9A9A</color>
+    <color name="acento">#FFE6E6E6</color>
+
+    <style name="Tema.Isla" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:colorBackground">@color/fondo</item>
+        <item name="android:colorPrimary">@color/fondo</item>
+        <item name="android:colorPrimaryDark">@color/fondo</item>
+        <item name="android:colorAccent">@color/acento</item>
+        <item name="android:textColorPrimary">@color/texto</item>
+        <item name="android:textColorSecondary">@color/texto_sec</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

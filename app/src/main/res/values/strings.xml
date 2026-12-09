@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Isla Dinámica</string>
+    <string name="servicio_nombre">Isla Dinámica</string>
+    <string name="servicio_descripcion">Permite dibujar la isla flotante encima de las demás aplicaciones. La app no lee ni guarda el contenido de tu pantalla.</string>
+</resources>
