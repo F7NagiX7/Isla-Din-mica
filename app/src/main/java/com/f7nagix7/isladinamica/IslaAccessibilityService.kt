@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import com.f7nagix7.isladinamica.isla.IslaController
+import com.f7nagix7.isladinamica.isla.IslaHub
 
 /**
  * Servicio que mantiene la isla en pantalla. Android lo mantiene vivo mientras
@@ -22,7 +23,10 @@ class IslaAccessibilityService : AccessibilityService(),
         super.onServiceConnected()
         prefs = Ajustes.prefs(this)
         prefs.registerOnSharedPreferenceChangeListener(this)
-        controlador = IslaController(this).also { it.aplicarAjustes() }
+        controlador = IslaController(this).also {
+            it.aplicarAjustes()
+            IslaHub.controlador = it
+        }
     }
 
     // Cualquier cambio en los ajustes se refleja al instante en la isla.
@@ -38,6 +42,7 @@ class IslaAccessibilityService : AccessibilityService(),
 
     override fun onDestroy() {
         if (::prefs.isInitialized) prefs.unregisterOnSharedPreferenceChangeListener(this)
+        if (IslaHub.controlador === controlador) IslaHub.controlador = null
         controlador?.ocultar()
         controlador = null
         super.onDestroy()

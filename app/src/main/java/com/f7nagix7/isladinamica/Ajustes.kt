@@ -20,6 +20,14 @@ object Ajustes {
     const val DEF_ALTO_DP = 34
     const val DEF_MARGEN_SUP_DP = 8
 
+    // Fase 2
+    const val MODO = "modo"
+    const val MODO_SIEMPRE = "siempre"
+    const val MODO_ACTIVIDAD = "actividad"
+    const val NOTIF_ACTIVAS = "notif_activas"
+    const val DURACION_NOTIF_S = "duracion_notif_s"
+    const val DEF_DURACION_NOTIF_S = 4
+
     fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
 
@@ -27,4 +35,10 @@ object Ajustes {
     fun anchoDp(p: SharedPreferences) = p.getInt(ANCHO_DP, DEF_ANCHO_DP)
     fun altoDp(p: SharedPreferences) = p.getInt(ALTO_DP, DEF_ALTO_DP)
     fun margenSupDp(p: SharedPreferences) = p.getInt(MARGEN_SUP_DP, DEF_MARGEN_SUP_DP)
+
+    /** true = siempre en pantalla; false = solo aparece cuando hay actividad. */
+    fun siempreVisible(p: SharedPreferences) = p.getString(MODO, MODO_SIEMPRE) == MODO_SIEMPRE
+    fun notifActivas(p: SharedPreferences) = p.getBoolean(NOTIF_ACTIVAS, true)
+    fun duracionNotifMs(p: SharedPreferences) =
+        p.getInt(DURACION_NOTIF_S, DEF_DURACION_NOTIF_S) * 1000L
 }

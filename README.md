@@ -17,7 +17,8 @@ Todas las versiones usan la misma firma, así que cada APK nuevo se instala enci
 
 1. Abre la app y toca **Activar en Accesibilidad**.
 2. Busca **Isla Dinámica** y actívala.
-3. En Android 13 o superior, si aparece bloqueada: abre **Información de la app**, toca **⋮** y elige **Permitir ajustes restringidos**. Después vuelve al paso 2.
+3. Toca **Permitir acceso a notificaciones** y activa **Isla Dinámica**.
+4. En Android 13 o superior, si aparece bloqueada: abre **Información de la app**, toca **⋮** y elige **Permitir ajustes restringidos**. Después vuelve a los pasos 2 y 3.
 
 ## Arquitectura
 
@@ -35,9 +36,11 @@ Todas las versiones usan la misma firma, así que cada APK nuevo se instala enci
 app/src/main/java/com/f7nagix7/isladinamica/
 ├── MainActivity.kt               Pantalla principal (estado, permisos, interruptor)
 ├── IslaAccessibilityService.kt   Servicio que mantiene la isla en pantalla
+├── NotificacionesService.kt      Recibe notificaciones y las manda a la isla
 ├── Ajustes.kt                    Claves y valores por defecto de la configuración
 └── isla/
-    ├── IslaController.kt         Ventana flotante: crear, colocar, actualizar, quitar
+    ├── ContenidoIsla.kt          Qué muestra la isla + IslaHub (une servicios y controlador)
+    ├── IslaController.kt         Ventana flotante: estados, modos y animaciones
     └── IslaView.kt               Dibujo de la isla
 ```
 
@@ -53,28 +56,33 @@ Estados: ✅ terminado y compilado · 🔄 en curso · ⏳ pendiente
 - ✅ Pantalla principal en español: estado del servicio, botón de activación, ayuda para ajustes restringidos
 - ✅ Interruptor «Mostrar la isla», guardado y aplicado al instante
 
-### Fase 2: Personalización ⏳
+### Fase 2: Modos y notificaciones ✅
+- ✅ Modo **Siempre en pantalla** o **Solo cuando llegue una notificación** (aparece, se muestra y desaparece)
+- ✅ Acceso a notificaciones (`NotificationListenerService`) con estado y botón en la pantalla principal
+- ✅ La isla se expande con animación y muestra la foto del contacto o el icono de la app, el título y el mensaje
+- ✅ Tocar la isla abre la notificación (y la quita si es de las que se borran al abrir)
+- ✅ Solo notificaciones que avisan: ignora las silenciosas, las fijas, los resúmenes de grupo y las actualizaciones repetidas
+- ✅ Interruptor «Mostrar notificaciones»
+- ✅ Botón «Enviar notificación de prueba» (notificación real del sistema)
+- ✅ Animación de expandir y contraer (rebote suave al abrir)
+
+### Fase 3: Personalización ⏳
 - ⏳ Posición: centro, izquierda, derecha
 - ⏳ Ancho, altura, margen superior y radio de esquinas (deslizadores)
 - ⏳ Color de fondo (escala de grises) y transparencia
+- ⏳ Tiempo que la notificación se queda en pantalla
 - ⏳ Vista previa en tiempo real dentro de la app y en la isla real
 - ⏳ Restablecer valores por defecto
 
-### Fase 3: Editor visual y animaciones ⏳
+### Fase 4: Editor visual y animaciones ⏳
 - ⏳ Editor a pantalla completa: arrastrar la isla (posición manual) y redimensionarla con los dedos
-- ⏳ Animaciones suaves de expansión y contracción (tocar = expandir)
-- ⏳ Ajustes de animación: velocidad y activar/desactivar
+- ⏳ Ajustes de animación: velocidad, rebote, activar/desactivar
+- ⏳ Deslizar la isla hacia arriba para descartar la notificación
 
-### Fase 4: Batería, temporizador y cronómetro ⏳
+### Fase 5: Batería, temporizador y cronómetro ⏳
 - ⏳ Al conectar el cargador: porcentaje y rayo
 - ⏳ Aviso de batería baja
 - ⏳ Temporizador y cronómetro creados desde la app, visibles en la isla con controles
-
-### Fase 5: Notificaciones ⏳
-- ⏳ Permiso de acceso a notificaciones
-- ⏳ La isla muestra el icono de la app, el título y el texto de cada notificación
-- ⏳ Tocar para abrir la notificación
-- ⏳ Lista de apps permitidas
 
 ### Fase 6: Música ⏳
 - ⏳ Portada, canción y artista de cualquier reproductor (MediaSession)
@@ -86,6 +94,7 @@ Estados: ✅ terminado y compilado · 🔄 en curso · ⏳ pendiente
 
 ### Fase 8: Prioridades y pulido ⏳
 - ⏳ Activar/desactivar cada función por separado
+- ⏳ Lista de apps cuyas notificaciones se muestran
 - ⏳ Prioridad entre funciones (llamada > temporizador > música > ...)
 - ⏳ Ocultar en pantalla completa (juegos, videos)
 - ⏳ Optimización final para gama baja

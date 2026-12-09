@@ -1,27 +1,44 @@
 package com.f7nagix7.isladinamica.isla
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import com.f7nagix7.isladinamica.Ajustes
 
 /**
- * Crea, coloca y quita la ventana flotante de la isla.
+ * Crea, coloca, anima y quita la ventana flotante de la isla.
  * La ventana tiene exactamente el tamaño de la isla: los toques fuera de ella
  * llegan normalmente a la app que está debajo.
+ *
+ * Estados:
+ *  - OCULTA:    no hay ventana (modo «solo con notificaciones» sin actividad, o isla apagada)
+ *  - REPOSO:    píldora pequeña (modo «siempre visible»)
+ *  - EXPANDIDA: mostrando un contenido (notificación, etc.)
  */
 class IslaController(private val context: Context) {
 
+    private enum class Estado { OCULTA, REPOSO, EXPANDIDA }
+
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val prefs: SharedPreferences = Ajustes.prefs(context)
+    private val handler = Handler(Looper.getMainLooper())
     private var vista: IslaView? = null
     private val params = crearParams()
+    private var estado = Estado.OCULTA
+    private var animador: ValueAnimator? = null
 
-    val visible: Boolean get() = vista != null
+    private val colapsarTarea = Runnable { colapsar() }
 
     private fun dp(v: Int): Int = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics
@@ -45,29 +62,159 @@ class IslaController(private val context: Context) {
         }
     }
 
-    /** Lee los ajustes guardados y muestra, oculta o reubica la isla. */
+    // ---- Tamaños ----
+
+    private fun anchoReposo() = dp(Ajustes.anchoDp(prefs))
+    private fun altoReposo() = dp(Ajustes.altoDp(prefs))
+
+    private fun anchoExpandida(): Int {
+        val pantalla = context.resources.displayMetrics.widthPixels
+        return minOf(pantalla - dp(20), dp(380))
+    }
+
+    private fun altoExpandida() = dp(68)
+
+    // ---- API pública ----
+
+    /** Lee los ajustes guardados y aplica el estado correcto. */
     fun aplicarAjustes() {
+        params.y = dp(Ajustes.margenSupDp(prefs))
         if (!Ajustes.islaActiva(prefs)) {
-            ocultar()
+            cancelarTodo()
+            quitarVentana()
             return
         }
-        params.width = dp(Ajustes.anchoDp(prefs))
-        params.height = dp(Ajustes.altoDp(prefs))
-        params.x = 0
-        params.y = dp(Ajustes.margenSupDp(prefs))
+        // Si está mostrando algo, los cambios se aplican al colapsar.
+        if (estado == Estado.EXPANDIDA) return
 
-        val v = vista
-        if (v == null) {
-            val nueva = IslaView(context)
-            vista = nueva
-            wm.addView(nueva, params)
+        if (Ajustes.siempreVisible(prefs)) {
+            ponerEnReposoDirecto()
         } else {
-            wm.updateViewLayout(v, params)
+            cancelarTodo()
+            quitarVentana()
+        }
+    }
+
+    /** Expande la isla mostrando un contenido durante unos segundos. */
+    fun mostrarContenido(c: ContenidoIsla) {
+        if (!Ajustes.islaActiva(prefs)) return
+        handler.removeCallbacks(colapsarTarea)
+
+        val v = vista ?: agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 0f)
+        v.contenido = c
+        v.setOnClickListener {
+            c.alTocar?.invoke()
+            colapsar()
+        }
+        estado = Estado.EXPANDIDA
+        animarA(
+            anchoExpandida(), altoExpandida(), contenidoFinal = 1f, alfaFinal = 1f,
+            duracion = 420, rebote = true
+        )
+        handler.postDelayed(colapsarTarea, Ajustes.duracionNotifMs(prefs))
+    }
+
+    /** Vuelve a la píldora pequeña (o desaparece en modo «solo con notificaciones»). */
+    fun colapsar() {
+        handler.removeCallbacks(colapsarTarea)
+        val v = vista ?: return
+        v.setOnClickListener(null)
+        v.isClickable = false
+
+        val ocultarAlFinal = !Ajustes.islaActiva(prefs) || !Ajustes.siempreVisible(prefs)
+        animarA(
+            anchoReposo(), altoReposo(), contenidoFinal = 0f,
+            alfaFinal = if (ocultarAlFinal) 0f else 1f,
+            duracion = 320, rebote = false
+        ) {
+            vista?.contenido = null
+            if (ocultarAlFinal) {
+                quitarVentana()
+            } else {
+                estado = Estado.REPOSO
+            }
         }
     }
 
     fun ocultar() {
+        cancelarTodo()
+        quitarVentana()
+    }
+
+    // ---- Ventana ----
+
+    private fun agregarVentana(ancho: Int, alto: Int, alfaInicial: Float): IslaView {
+        params.width = ancho
+        params.height = alto
+        val nueva = IslaView(context)
+        nueva.alpha = alfaInicial
+        vista = nueva
+        wm.addView(nueva, params)
+        return nueva
+    }
+
+    private fun quitarVentana() {
         vista?.let { runCatching { wm.removeView(it) } }
         vista = null
+        estado = Estado.OCULTA
+    }
+
+    private fun ponerEnReposoDirecto() {
+        cancelarTodo()
+        val v = vista
+        if (v == null) {
+            agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 1f)
+        } else {
+            params.width = anchoReposo()
+            params.height = altoReposo()
+            v.alpha = 1f
+            v.contenido = null
+            v.progresoContenido = 0f
+            wm.updateViewLayout(v, params)
+        }
+        estado = Estado.REPOSO
+    }
+
+    private fun cancelarTodo() {
+        handler.removeCallbacks(colapsarTarea)
+        animador?.cancel()
+        animador = null
+    }
+
+    // ---- Animación ----
+
+    private fun animarA(
+        anchoFinal: Int, altoFinal: Int, contenidoFinal: Float, alfaFinal: Float,
+        duracion: Long, rebote: Boolean, alTerminar: (() -> Unit)? = null,
+    ) {
+        val v = vista ?: return
+        animador?.cancel()
+
+        val w0 = params.width
+        val h0 = params.height
+        val c0 = v.progresoContenido
+        val a0 = v.alpha
+
+        animador = ValueAnimator.ofFloat(0f, 1f).apply {
+            this.duration = duracion
+            interpolator = if (rebote) OvershootInterpolator(0.9f) else DecelerateInterpolator(2f)
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                val tl = t.coerceIn(0f, 1f)
+                params.width = (w0 + (anchoFinal - w0) * t).toInt().coerceAtLeast(1)
+                params.height = (h0 + (altoFinal - h0) * t).toInt().coerceAtLeast(1)
+                v.progresoContenido = c0 + (contenidoFinal - c0) * tl
+                v.alpha = a0 + (alfaFinal - a0) * tl
+                if (vista === v) runCatching { wm.updateViewLayout(v, params) }
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                private var cancelada = false
+                override fun onAnimationCancel(animation: Animator) { cancelada = true }
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!cancelada) alTerminar?.invoke()
+                }
+            })
+            start()
+        }
     }
 }

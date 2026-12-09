@@ -24,124 +24,115 @@
             android:id="@+id/txtVersion"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
+            android:layout_marginBottom="6dp"
             android:textColor="@color/texto_sec"
             android:textSize="13sp" />
 
-        <!-- Tarjeta: estado del servicio -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/fondo_tarjeta"
-            android:orientation="vertical"
-            android:padding="18dp">
+        <!-- 1. Permisos -->
+        <LinearLayout style="@style/Tarjeta">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Servicio de la isla"
-                android:textColor="@color/texto"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                style="@style/TituloTarjeta"
+                android:text="Permisos" />
 
             <TextView
                 android:id="@+id/txtEstado"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="@color/texto_sec"
+                style="@style/TextoSec"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/texto"
                 android:textSize="14sp" />
 
             <Button
                 android:id="@+id/btnAccesibilidad"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/fondo_boton"
-                android:stateListAnimator="@null"
-                android:text="Activar en Accesibilidad"
-                android:textAllCaps="false"
-                android:textColor="@color/fondo"
-                android:textSize="15sp" />
-        </LinearLayout>
-
-        <!-- Tarjeta: interruptor de la isla -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/fondo_tarjeta"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="18dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Mostrar la isla"
-                    android:textColor="@color/texto"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Enciende o apaga la isla sin desactivar el servicio"
-                    android:textColor="@color/texto_sec"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <Switch
-                android:id="@+id/swIsla"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp" />
-        </LinearLayout>
-
-        <!-- Ayuda: Android 13+ bloquea accesibilidad en apps instaladas desde APK -->
-        <LinearLayout
-            android:id="@+id/cajaAyuda"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/fondo_tarjeta"
-            android:orientation="vertical"
-            android:padding="18dp">
+                style="@style/BotonPrincipal"
+                android:layout_marginTop="10dp" />
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="¿No puedes activarlo?"
+                android:id="@+id/txtEstadoNotif"
+                style="@style/TextoSec"
+                android:layout_marginTop="16dp"
                 android:textColor="@color/texto"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnNotif"
+                style="@style/BotonPrincipal"
+                android:layout_marginTop="10dp" />
+        </LinearLayout>
+
+        <!-- 2. Isla y modo -->
+        <LinearLayout style="@style/Tarjeta">
 
             <TextView
+                style="@style/TituloTarjeta"
+                android:text="Isla" />
+
+            <include
+                android:id="@+id/filaIsla"
+                layout="@layout/fila_interruptor" />
+
+            <View style="@style/Separador" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="¿Cuándo se ve la isla?"
+                android:textColor="@color/texto_sec"
+                android:textSize="13sp" />
+
+            <RadioGroup
+                android:id="@+id/grupoModo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp">
+
+                <RadioButton
+                    android:id="@+id/rbSiempre"
+                    style="@style/Opcion"
+                    android:text="Siempre en pantalla" />
+
+                <RadioButton
+                    android:id="@+id/rbActividad"
+                    style="@style/Opcion"
+                    android:text="Solo cuando llegue una notificación" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <!-- 3. Notificaciones -->
+        <LinearLayout style="@style/Tarjeta">
+
+            <TextView
+                style="@style/TituloTarjeta"
+                android:text="Notificaciones" />
+
+            <include
+                android:id="@+id/filaNotif"
+                layout="@layout/fila_interruptor" />
+
+            <Button
+                android:id="@+id/btnPrueba"
+                style="@style/BotonSec"
+                android:text="Enviar notificación de prueba" />
+        </LinearLayout>
+
+        <!-- 4. Ayuda -->
+        <LinearLayout style="@style/Tarjeta">
+
+            <TextView
+                style="@style/TituloTarjeta"
+                android:text="¿No puedes activar un permiso?" />
+
+            <TextView
+                style="@style/TextoSec"
                 android:layout_marginTop="6dp"
-                android:lineSpacingExtra="3dp"
-                android:text="En Android 13 o superior, las apps instaladas desde un APK aparecen bloqueadas en Accesibilidad. Abre la información de la app, toca los tres puntos (⋮) arriba a la derecha y elige «Permitir ajustes restringidos». Luego vuelve a intentar."
-                android:textColor="@color/texto_sec"
+                android:text="En Android 13 o superior, las apps instaladas desde un APK aparecen bloqueadas en Accesibilidad y en Acceso a notificaciones. Abre la información de la app, toca los tres puntos (⋮) arriba a la derecha y elige «Permitir ajustes restringidos». Luego vuelve a intentar."
                 android:textSize="14sp" />
 
             <Button
                 android:id="@+id/btnInfoApp"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/fondo_boton_sec"
-                android:stateListAnimator="@null"
-                android:text="Abrir información de la app"
-                android:textAllCaps="false"
-                android:textColor="@color/texto"
-                android:textSize="15sp" />
+                style="@style/BotonSec"
+                android:text="Abrir información de la app" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

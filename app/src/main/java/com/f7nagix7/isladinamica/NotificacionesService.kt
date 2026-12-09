@@ -1,0 +1,120 @@
+package com.f7nagix7.isladinamica
+
+import android.app.ActivityOptions
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.f7nagix7.isladinamica.isla.ContenidoIsla
+import com.f7nagix7.isladinamica.isla.IslaHub
+
+/**
+ * Recibe las notificaciones del sistema y las envía a la isla.
+ * Solo se muestran las notificaciones que suenan o vibran (no las silenciosas,
+ * ni las fijas como descargas o servicios en segundo plano).
+ */
+class NotificacionesService : NotificationListenerService() {
+
+    /** Último texto mostrado por cada notificación, para no repetir actualizaciones. */
+    private val vistas = HashMap<String, String>()
+    private val ranking = Ranking()
+
+    override fun onNotificationPosted(sbn: StatusBarNotification, mapa: RankingMap?) {
+        val prefs = Ajustes.prefs(this)
+        if (!Ajustes.notifActivas(prefs)) return
+
+        val n = sbn.notification
+        if (!esMostrable(sbn, n, mapa)) return
+
+        val extras = n.extras
+        val nombreApp = nombreApp(sbn.packageName)
+        val titulo = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+        val texto = (extras.getCharSequence(Notification.EXTRA_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: n.tickerText)?.toString()?.trim()
+        if (titulo.isNullOrEmpty() && texto.isNullOrEmpty()) return
+
+        // Evita mostrar otra vez la misma notificación cuando solo se actualiza.
+        val firma = "$titulo|$texto"
+        val anterior = vistas[sbn.key]
+        if (anterior == firma) return
+        if (anterior != null && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE) != 0) return
+        vistas[sbn.key] = firma
+
+        // Foto del contacto (si hay) o icono de la app.
+        val foto = runCatching { n.getLargeIcon()?.loadDrawable(this) }.getOrNull()
+        val icono = foto ?: runCatching { packageManager.getApplicationIcon(sbn.packageName) }.getOrNull()
+
+        val contenido = ContenidoIsla(
+            icono = icono,
+            iconoRedondo = foto != null,
+            titulo = if (titulo.isNullOrEmpty()) nombreApp else titulo,
+            texto = texto ?: "",
+            alTocar = { abrir(sbn) },
+        )
+        IslaHub.mostrar(contenido)
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        vistas.remove(sbn.key)
+    }
+
+    private fun esMostrable(sbn: StatusBarNotification, n: Notification, mapa: RankingMap?): Boolean {
+        // Las de esta misma app solo se muestran si son de prueba.
+        if (sbn.packageName == packageName && n.channelId != CANAL_PRUEBA) return false
+        if (sbn.isOngoing) return false
+        if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return false
+        // Llamadas y música tendrán su propia vista (fases siguientes).
+        when (n.category) {
+            Notification.CATEGORY_CALL, Notification.CATEGORY_TRANSPORT,
+            Notification.CATEGORY_PROGRESS, Notification.CATEGORY_SERVICE,
+            Notification.CATEGORY_SYSTEM -> return false
+        }
+        // Solo notificaciones que avisan (importancia normal o alta).
+        if (mapa != null && mapa.getRanking(sbn.key, ranking)) {
+            if (ranking.importance < NotificationManager.IMPORTANCE_DEFAULT) return false
+        }
+        return true
+    }
+
+    private fun nombreApp(paquete: String): String = runCatching {
+        val info = packageManager.getApplicationInfo(paquete, 0)
+        packageManager.getApplicationLabel(info).toString()
+    }.getOrDefault(paquete)
+
+    private fun abrir(sbn: StatusBarNotification) {
+        val n = sbn.notification
+        val pi: PendingIntent = n.contentIntent ?: return
+        runCatching {
+            val opciones = if (Build.VERSION.SDK_INT >= 34) {
+                ActivityOptions.makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                    ).toBundle()
+            } else null
+            pi.send(this, 0, null, null, null, null, opciones)
+        }
+        if ((n.flags and Notification.FLAG_AUTO_CANCEL) != 0) {
+            runCatching { cancelNotification(sbn.key) }
+        }
+    }
+
+    companion object {
+        const val CANAL_PRUEBA = "prueba"
+
+        fun tieneAcceso(ctx: Context): Boolean {
+            val nombre = ComponentName(ctx, NotificacionesService::class.java)
+            val activos = Settings.Secure.getString(
+                ctx.contentResolver, "enabled_notification_listeners"
+            ) ?: return false
+            return activos.split(':').any {
+                ComponentName.unflattenFromString(it) == nombre
+            }
+        }
+    }
+}
