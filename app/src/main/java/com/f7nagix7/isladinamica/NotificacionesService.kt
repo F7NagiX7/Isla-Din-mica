@@ -24,6 +24,19 @@ class NotificacionesService : NotificationListenerService() {
     private val vistas = HashMap<String, String>()
     private val ranking = Ranking()
 
+    /** Lee lo que suena en cualquier reproductor y lo manda a la isla. */
+    private var musica: MusicaMonitor? = null
+
+    override fun onListenerConnected() {
+        musica = MusicaMonitor(this).also { it.iniciar() }
+    }
+
+    override fun onListenerDisconnected() {
+        musica?.detener()
+        musica = null
+        IslaHub.actualizarMusica(null, false, false)
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification, mapa: RankingMap?) {
         val prefs = Ajustes.prefs(this)
         if (!Ajustes.notifActivas(prefs)) return

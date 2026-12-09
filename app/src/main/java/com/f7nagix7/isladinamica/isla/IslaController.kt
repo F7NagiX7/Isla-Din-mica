@@ -30,11 +30,12 @@ import kotlin.math.abs
  * Estados:
  *  - OCULTA:    no hay ventana (modo «solo con notificaciones» sin actividad, o isla apagada)
  *  - REPOSO:    píldora pequeña (modo «siempre visible»)
- *  - EXPANDIDA: mostrando un contenido (notificación, etc.)
+ *  - COMPACTA:  música sonando: portada a la izquierda y onda a la derecha
+ *  - EXPANDIDA: mostrando un contenido (notificación, música con controles)
  */
 class IslaController(private val context: Context) {
 
-    private enum class Estado { OCULTA, REPOSO, EXPANDIDA }
+    private enum class Estado { OCULTA, REPOSO, COMPACTA, EXPANDIDA }
 
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val prefs: SharedPreferences = Ajustes.prefs(context)
@@ -47,30 +48,53 @@ class IslaController(private val context: Context) {
     private val colapsarTarea = Runnable { colapsar() }
     private var contenidoActual: ContenidoIsla? = null
 
+    /** Música actual (la última que informó el monitor). */
+    private var musica: DatosMusica? = IslaHub.musica
+    private var mostrandoMusica = false
+
     /**
      * Gestos sobre la isla:
-     *  - tocar (expandida): abre el contenido y cierra la isla
-     *  - deslizar hacia arriba (expandida): cierra la isla
-     *  - mantener presionada (en reposo): abre la app Isla Dinámica
+     *  - tocar la isla compacta: expande la música
+     *  - tocar la isla expandida: botones de música, o abre el contenido y cierra
+     *  - deslizar hacia arriba (expandida): cierra
+     *  - deslizar a los lados (música): canción siguiente / anterior
+     *  - mantener presionada: abre el reproductor (música) o la app Isla Dinámica (reposo)
+     *  - tocar fuera de la isla expandida: cierra
      */
     private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent): Boolean = true
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            if (estado == Estado.EXPANDIDA) {
-                contenidoActual?.alTocar?.invoke()
-                colapsar()
+            when {
+                estado == Estado.EXPANDIDA && mostrandoMusica -> tocarMusica(e.x)
+                estado == Estado.EXPANDIDA -> {
+                    contenidoActual?.alTocar?.invoke()
+                    colapsar()
+                }
+                estado == Estado.COMPACTA -> mostrarMusica()
             }
             return true
         }
 
         override fun onLongPress(e: MotionEvent) {
-            if (estado == Estado.REPOSO) abrirApp()
+            when (estado) {
+                Estado.REPOSO -> abrirApp()
+                Estado.COMPACTA -> musica?.abrir?.invoke()
+                else -> {}
+            }
         }
 
         override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
             if (estado == Estado.EXPANDIDA && vy < -400f && abs(vy) > abs(vx)) {
                 colapsar()
+                return true
+            }
+            val conMusica = estado == Estado.COMPACTA || (estado == Estado.EXPANDIDA && mostrandoMusica)
+            if (conMusica && abs(vx) > 900f && abs(vx) > abs(vy)) {
+                val d = musica ?: return false
+                vista?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                if (vx < 0) d.siguiente() else d.anterior()
+                if (estado == Estado.EXPANDIDA) reiniciarTemporizador()
                 return true
             }
             return false
@@ -95,6 +119,8 @@ class IslaController(private val context: Context) {
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT
@@ -112,6 +138,13 @@ class IslaController(private val context: Context) {
 
     private fun anchoReposo() = dp(Ajustes.anchoDp(prefs))
     private fun altoReposo() = dp(Ajustes.altoDp(prefs))
+
+    private fun anchoCompacta(): Int {
+        val pantalla = context.resources.displayMetrics.widthPixels
+        return minOf(anchoReposo() + dp(90), pantalla - dp(20))
+    }
+
+    private fun anchoBase(base: Estado) = if (base == Estado.COMPACTA) anchoCompacta() else anchoReposo()
 
     private fun anchoExpandida(): Int {
         val pantalla = context.resources.displayMetrics.widthPixels
@@ -168,34 +201,39 @@ class IslaController(private val context: Context) {
 
     private fun visibleEnReposo() = Ajustes.siempreVisible(prefs) || vistaPrevia
 
+    private fun hayMusicaSonando() = Ajustes.musicaActiva(prefs) && musica?.reproduciendo == true
+
+    /** Estado en el que la isla descansa cuando no está mostrando nada. */
+    private fun baseDeseada(): Estado = when {
+        !Ajustes.islaActiva(prefs) || pausada -> Estado.OCULTA
+        visibleEnReposo() -> if (hayMusicaSonando()) Estado.COMPACTA else Estado.REPOSO
+        else -> Estado.OCULTA
+    }
+
     // ---- API pública ----
 
-    /** Lee los ajustes guardados y aplica el estado correcto. */
+    /** Lee los ajustes guardados y aplica el estado correcto (sin animar). */
     fun aplicarAjustes() {
         params.y = dp(Ajustes.margenSupDp(prefs))
         vista?.let { aplicarApariencia(it) }
-        if (!Ajustes.islaActiva(prefs) || pausada) {
+        val base = baseDeseada()
+        if (base == Estado.OCULTA) {
             cancelarTodo()
             quitarVentana()
             return
         }
         // Si está mostrando algo, los cambios se aplican al colapsar.
         if (estado == Estado.EXPANDIDA) return
-
-        if (visibleEnReposo()) {
-            ponerEnReposoDirecto()
-        } else {
-            cancelarTodo()
-            quitarVentana()
-        }
+        ponerBaseDirecto(base)
     }
 
     /** Expande la isla mostrando un contenido durante unos segundos. */
-    fun mostrarContenido(c: ContenidoIsla) {
+    fun mostrarContenido(c: ContenidoIsla, esMusica: Boolean = false) {
         if (!Ajustes.islaActiva(prefs) || pausada) return
         handler.removeCallbacks(colapsarTarea)
 
-        val v = vista ?: agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 0f)
+        val v = vista ?: agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 0f, compacta = false)
+        mostrandoMusica = esMusica
         v.contenido = c
         contenidoActual = c
         estado = Estado.EXPANDIDA
@@ -203,17 +241,21 @@ class IslaController(private val context: Context) {
             anchoExpandida(), altoExpandida(), contenidoFinal = 1f, alfaFinal = 1f,
             duracion = Ajustes.duracion(prefs, 420), rebote = Ajustes.rebote(prefs)
         )
-        handler.postDelayed(colapsarTarea, Ajustes.duracionNotifMs(prefs))
+        handler.postDelayed(colapsarTarea, tiempoExpandida())
     }
 
-    /** Vuelve a la píldora pequeña (o desaparece en modo «solo con notificaciones»). */
+    /** Vuelve a la base (reposo, compacta) o desaparece en modo «solo con notificaciones». */
     fun colapsar() {
         handler.removeCallbacks(colapsarTarea)
         val v = vista ?: return
+        mostrandoMusica = false
 
-        val ocultarAlFinal = !Ajustes.islaActiva(prefs) || !visibleEnReposo()
+        val base = baseDeseada()
+        val ocultarAlFinal = base == Estado.OCULTA
+        if (!ocultarAlFinal) actualizarCompacto(v, base == Estado.COMPACTA)
         animarA(
-            anchoReposo(), altoReposo(), contenidoFinal = 0f,
+            if (ocultarAlFinal) anchoReposo() else anchoBase(base), altoReposo(),
+            contenidoFinal = 0f,
             alfaFinal = if (ocultarAlFinal) 0f else 1f,
             duracion = Ajustes.duracion(prefs, 320), rebote = false
         ) {
@@ -222,7 +264,7 @@ class IslaController(private val context: Context) {
             if (ocultarAlFinal) {
                 quitarVentana()
             } else {
-                estado = Estado.REPOSO
+                estado = base
             }
         }
     }
@@ -232,15 +274,125 @@ class IslaController(private val context: Context) {
         quitarVentana()
     }
 
+    // ---- Música ----
+
+    /**
+     * Llega desde el monitor de música cada vez que algo cambia.
+     * @param cambioPista cambió la canción
+     * @param empezoAReproducir pasó de pausa a sonando
+     */
+    fun actualizarMusica(datos: DatosMusica?, cambioPista: Boolean, empezoAReproducir: Boolean) {
+        musica = datos
+        if (!Ajustes.islaActiva(prefs) || pausada || !Ajustes.musicaActiva(prefs)) return
+
+        if (estado == Estado.EXPANDIDA) {
+            // Si estaba mostrando la música, se actualiza en el lugar; si era una notificación,
+            // la música se refleja al colapsar.
+            if (mostrandoMusica) {
+                if (datos == null) {
+                    colapsar()
+                } else {
+                    val c = contenidoMusica(datos)
+                    contenidoActual = c
+                    vista?.contenido = c
+                    if (cambioPista) reiniciarTemporizador()
+                }
+            }
+            return
+        }
+
+        val soloConActividad = !visibleEnReposo()
+        val expandir = datos != null && datos.reproduciendo &&
+            (cambioPista || (empezoAReproducir && soloConActividad))
+        if (expandir) mostrarMusica() else irABase()
+    }
+
+    private fun contenidoMusica(d: DatosMusica) = ContenidoIsla(
+        icono = d.portada,
+        iconoRedondo = false,
+        titulo = d.titulo,
+        texto = d.artista,
+        alTocar = { d.abrir() },
+        controlesMusica = true,
+        reproduciendo = d.reproduciendo,
+    )
+
+    private fun mostrarMusica() {
+        val d = musica ?: return
+        mostrarContenido(contenidoMusica(d), esMusica = true)
+    }
+
+    /** Toque dentro de la isla con música expandida: un botón, o abrir el reproductor. */
+    private fun tocarMusica(x: Float) {
+        val d = musica ?: return
+        when (vista?.botonEn(x) ?: -1) {
+            0 -> { d.anterior(); reiniciarTemporizador() }
+            1 -> { d.pausaPlay(); reiniciarTemporizador() }
+            2 -> { d.siguiente(); reiniciarTemporizador() }
+            else -> {
+                d.abrir()
+                colapsar()
+            }
+        }
+    }
+
+    /** Pasa con animación a la base actual (reposo, compacta u oculta). */
+    private fun irABase() {
+        val base = baseDeseada()
+        val v = vista
+        if (base == Estado.OCULTA) {
+            if (v != null) {
+                animarA(
+                    params.width, params.height, contenidoFinal = 0f, alfaFinal = 0f,
+                    duracion = Ajustes.duracion(prefs, 320), rebote = false
+                ) { quitarVentana() }
+            }
+            return
+        }
+        if (v == null) {
+            ponerBaseDirecto(base)
+            return
+        }
+        actualizarCompacto(v, base == Estado.COMPACTA)
+        estado = base
+        animarA(
+            anchoBase(base), altoReposo(), contenidoFinal = 0f, alfaFinal = 1f,
+            duracion = Ajustes.duracion(prefs, 320), rebote = false
+        )
+    }
+
+    private fun tiempoExpandida(): Long =
+        if (mostrandoMusica) maxOf(Ajustes.duracionNotifMs(prefs), 6000L)
+        else Ajustes.duracionNotifMs(prefs)
+
+    private fun reiniciarTemporizador() {
+        handler.removeCallbacks(colapsarTarea)
+        handler.postDelayed(colapsarTarea, tiempoExpandida())
+    }
+
+    private fun actualizarCompacto(v: IslaView, compacta: Boolean) {
+        v.compacto = compacta
+        v.portadaCompacta = if (compacta) musica?.portada else null
+        v.onda = compacta && musica?.reproduciendo == true
+    }
+
     // ---- Ventana ----
 
-    private fun agregarVentana(ancho: Int, alto: Int, alfaInicial: Float): IslaView {
+    private fun agregarVentana(ancho: Int, alto: Int, alfaInicial: Float, compacta: Boolean): IslaView {
         params.width = ancho
         params.height = alto
         params.x = xPara(ancho)
         val nueva = IslaView(context)
         aplicarApariencia(nueva)
-        nueva.setOnTouchListener { _, ev -> detector.onTouchEvent(ev) }
+        actualizarCompacto(nueva, compacta)
+        nueva.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                if (estado == Estado.EXPANDIDA) colapsar()
+                true
+            } else {
+                detector.onTouchEvent(ev)
+            }
+        }
         nueva.alpha = alfaInicial
         vista = nueva
         wm.addView(nueva, params)
@@ -251,29 +403,33 @@ class IslaController(private val context: Context) {
         vista?.let { runCatching { wm.removeView(it) } }
         vista = null
         estado = Estado.OCULTA
+        mostrandoMusica = false
     }
 
-    private fun ponerEnReposoDirecto() {
+    private fun ponerBaseDirecto(base: Estado) {
         cancelarTodo()
+        val ancho = anchoBase(base)
         val v = vista
         if (v == null) {
-            agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 1f)
+            agregarVentana(ancho, altoReposo(), alfaInicial = 1f, compacta = base == Estado.COMPACTA)
         } else {
-            params.width = anchoReposo()
+            params.width = ancho
             params.height = altoReposo()
-            params.x = xPara(params.width)
+            params.x = xPara(ancho)
             v.alpha = 1f
             v.contenido = null
             v.progresoContenido = 0f
+            actualizarCompacto(v, base == Estado.COMPACTA)
             wm.updateViewLayout(v, params)
         }
-        estado = Estado.REPOSO
+        estado = base
     }
 
     private fun cancelarTodo() {
         handler.removeCallbacks(colapsarTarea)
         animador?.cancel()
         animador = null
+        mostrandoMusica = false
     }
 
     // ---- Animación ----

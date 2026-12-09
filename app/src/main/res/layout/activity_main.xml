@@ -121,6 +121,23 @@
                 android:text="Enviar notificación de prueba" />
         </LinearLayout>
 
+        <!-- 3a. Música -->
+        <LinearLayout style="@style/Tarjeta">
+
+            <TextView
+                style="@style/TituloTarjeta"
+                android:text="Música" />
+
+            <include
+                android:id="@+id/filaMusica"
+                layout="@layout/fila_interruptor" />
+
+            <TextView
+                style="@style/TextoSec"
+                android:text="Funciona con cualquier reproductor. Toca la isla para ver los controles, desliza a los lados para cambiar de canción y mantenla presionada para abrir el reproductor. Usa el mismo acceso a notificaciones de arriba."
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <!-- 3b. Notificación doble -->
         <LinearLayout style="@style/Tarjeta">
 

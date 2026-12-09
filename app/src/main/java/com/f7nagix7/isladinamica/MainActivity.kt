@@ -79,6 +79,13 @@ class MainActivity : Activity() {
         )
         findViewById<Button>(R.id.btnPrueba).setOnClickListener { enviarPrueba() }
 
+        // --- Música ---
+        configurarFila(
+            R.id.filaMusica, "Mostrar música",
+            "Portada, canción y controles de lo que está sonando",
+            Ajustes.MUSICA_ACTIVA, Ajustes.musicaActiva(prefs)
+        )
+
         findViewById<Button>(R.id.btnPersonalizar).setOnClickListener {
             startActivity(Intent(this, PersonalizarActivity::class.java))
         }

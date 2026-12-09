@@ -66,6 +66,9 @@ object Ajustes {
     const val DEF_ANIM_VELOCIDAD_PCT = 100
     const val VEL_MIN = 50; const val VEL_MAX = 200
 
+    // Fase 5: música
+    const val MUSICA_ACTIVA = "musica_activa"
+
     /** Claves que «Restablecer» devuelve a su valor por defecto. */
     val CLAVES_APARIENCIA = arrayOf(
         ANCHO_DP, ALTO_DP, MARGEN_SUP_DP, POSICION, ESQUINAS_PCT, COLOR, OPACIDAD_PCT, DURACION_NOTIF_S,
@@ -108,4 +111,6 @@ object Ajustes {
 
     /** Duración ajustada a la velocidad elegida (200 % = el doble de rápido). */
     fun duracion(p: SharedPreferences, baseMs: Long): Long = baseMs * 100 / velocidadPct(p)
+
+    fun musicaActiva(p: SharedPreferences) = p.getBoolean(MUSICA_ACTIVA, true)
 }

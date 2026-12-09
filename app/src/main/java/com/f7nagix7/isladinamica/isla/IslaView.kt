@@ -7,10 +7,14 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.View
+import kotlin.math.abs
+import kotlin.math.sin
 
 /**
  * La isla en sí. Se dibuja directamente en el Canvas (sin layouts anidados)
@@ -35,8 +39,19 @@ class IslaView(context: Context) : View(context) {
         color = 0xFFA0A0A0.toInt()
         textSize = sp(13f)
     }
+    private val pincelIcono = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFF2F2F2.toInt()
+        style = Paint.Style.FILL
+    }
+    private val pincelOnda = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFF2F2F2.toInt()
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = dp(3f)
+    }
     private val rect = RectF()
     private val circulo = Path()
+    private val ruta = Path()
 
     // Textos recortados con «…» se recalculan solo si cambia el ancho o el contenido.
     private var anchoCache = -1
@@ -56,6 +71,8 @@ class IslaView(context: Context) : View(context) {
             val claro = (0.299 * r + 0.587 * g + 0.114 * b) > 150
             pincelTitulo.color = if (claro) 0xFF111111.toInt() else 0xFFF2F2F2.toInt()
             pincelTexto.color = if (claro) 0xFF4A4A4A.toInt() else 0xFFA0A0A0.toInt()
+            pincelIcono.color = pincelTitulo.color
+            pincelOnda.color = pincelTitulo.color
             invalidate()
         }
 
@@ -66,12 +83,27 @@ class IslaView(context: Context) : View(context) {
     var progresoContenido: Float = 0f
         set(v) { field = v; invalidate() }
 
+    // ---- Música en modo compacto: portada a la izquierda, onda a la derecha ----
+
+    var compacto: Boolean = false
+        set(v) { field = v; invalidate() }
+    var portadaCompacta: Drawable? = null
+        set(v) { field = v; invalidate() }
+    var onda: Boolean = false
+        set(v) { field = v; invalidate() }
+
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         rect.set(0f, 0f, w, h)
         val radio = (minOf(w, h) / 2f) * redondez
         canvas.drawRoundRect(rect, radio, radio, pincelFondo)
+
+        // La vista compacta se desvanece mientras la isla se expande.
+        if (compacto) {
+            val alfaCompacto = (1f - progresoContenido / 0.4f).coerceIn(0f, 1f)
+            if (alfaCompacto > 0.01f) dibujarCompacto(canvas, (alfaCompacto * 255).toInt())
+        }
 
         val c = contenido ?: return
         // El contenido aparece en la segunda mitad de la expansión.
@@ -80,34 +112,89 @@ class IslaView(context: Context) : View(context) {
         dibujarContenido(canvas, c, (alfa * 255).toInt())
     }
 
+    private fun dibujarCompacto(canvas: Canvas, alfa: Int) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val capa = if (alfa < 255) canvas.saveLayerAlpha(0f, 0f, w, h, alfa) else -1
+
+        // Portada con esquinas redondeadas
+        portadaCompacta?.let { p ->
+            val lado = h - dp(8f)
+            val x = dp(6f)
+            val y = (h - lado) / 2f
+            p.setBounds(x.toInt(), y.toInt(), (x + lado).toInt(), (y + lado).toInt())
+            rect.set(x, y, x + lado, y + lado)
+            canvas.save()
+            circulo.reset()
+            circulo.addRoundRect(rect, dp(6f), dp(6f), Path.Direction.CW)
+            canvas.clipPath(circulo)
+            p.draw(canvas)
+            canvas.restore()
+        }
+
+        // Onda: 4 barras que suben y bajan (se redibuja ~20 veces por segundo, solo si suena)
+        val barras = 4
+        val ancho = dp(3f)
+        val hueco = dp(3.5f)
+        val total = barras * ancho + (barras - 1) * hueco
+        val x0 = w - dp(12f) - total
+        val cy = h / 2f
+        val maxAlto = h * 0.5f
+        val t = SystemClock.uptimeMillis() / 1000f
+        for (i in 0 until barras) {
+            val fuerza = if (onda) 0.3f + 0.7f * abs(sin(t * (2.2f + i * 0.9f) + i * 1.7f)) else 0.25f
+            val mitad = maxAlto * fuerza / 2f
+            val x = x0 + i * (ancho + hueco) + ancho / 2f
+            canvas.drawLine(x, cy - mitad, x, cy + mitad, pincelOnda)
+        }
+        if (capa >= 0) canvas.restoreToCount(capa)
+        if (onda) postInvalidateDelayed(50)
+    }
+
+    private fun anchoCelda() = dp(38f)
+
+    /** Qué botón de música hay en esa posición x: 0 anterior, 1 pausa/play, 2 siguiente, -1 ninguno. */
+    fun botonEn(x: Float): Int {
+        if (contenido?.controlesMusica != true) return -1
+        val celda = anchoCelda()
+        val der = width - dp(10f)
+        for (i in 0..2) {
+            val ini = der - celda * (3 - i)
+            if (x >= ini && x < ini + celda) return i
+        }
+        return -1
+    }
+
     private fun dibujarContenido(canvas: Canvas, c: ContenidoIsla, alfa: Int) {
         val w = width
         val h = height
         val pad = dp(12f)
         val tamIcono = minOf(h - pad * 2, dp(44f))
         val xTexto = pad + tamIcono + dp(12f)
-        val anchoTexto = w - xTexto - pad * 1.5f
+        val reservaControles = if (c.controlesMusica) anchoCelda() * 3 + dp(4f) else 0f
+        val anchoTexto = w - xTexto - pad * 1.5f - reservaControles
         if (anchoTexto <= 0) return
 
         val capa = if (alfa < 255) canvas.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), alfa) else -1
 
-        // Icono
+        // Icono / portada
         c.icono?.let { ic ->
             val top = (h - tamIcono) / 2f
             val l = pad.toInt()
             val t = top.toInt()
             val s = tamIcono.toInt()
             ic.setBounds(l, t, l + s, t + s)
+            canvas.save()
+            circulo.reset()
             if (c.iconoRedondo) {
-                canvas.save()
-                circulo.reset()
                 circulo.addCircle(l + s / 2f, t + s / 2f, s / 2f, Path.Direction.CW)
-                canvas.clipPath(circulo)
-                ic.draw(canvas)
-                canvas.restore()
-            } else {
-                ic.draw(canvas)
+            } else if (c.controlesMusica) {
+                rect.set(l.toFloat(), t.toFloat(), (l + s).toFloat(), (t + s).toFloat())
+                circulo.addRoundRect(rect, dp(8f), dp(8f), Path.Direction.CW)
             }
+            if (!circulo.isEmpty) canvas.clipPath(circulo)
+            ic.draw(canvas)
+            canvas.restore()
         }
 
         // Textos
@@ -131,6 +218,50 @@ class IslaView(context: Context) : View(context) {
             )
         }
 
+        if (c.controlesMusica) dibujarControles(canvas, c.reproduciendo)
+
         if (capa >= 0) canvas.restoreToCount(capa)
+    }
+
+    /** Anterior, pausa/play y siguiente, dibujados con formas simples. */
+    private fun dibujarControles(canvas: Canvas, reproduciendo: Boolean) {
+        val celda = anchoCelda()
+        val der = width - dp(10f)
+        val cy = height / 2f
+        val s = dp(8.5f)
+
+        // Anterior
+        var cx = der - celda * 2.5f
+        ruta.reset()
+        ruta.moveTo(cx + s * 0.7f, cy - s)
+        ruta.lineTo(cx - s * 0.5f, cy)
+        ruta.lineTo(cx + s * 0.7f, cy + s)
+        ruta.close()
+        canvas.drawPath(ruta, pincelIcono)
+        canvas.drawRect(cx - s * 0.95f, cy - s, cx - s * 0.6f, cy + s, pincelIcono)
+
+        // Pausa / play
+        cx = der - celda * 1.5f
+        if (reproduciendo) {
+            canvas.drawRoundRect(cx - s * 0.75f, cy - s, cx - s * 0.2f, cy + s, dp(1.5f), dp(1.5f), pincelIcono)
+            canvas.drawRoundRect(cx + s * 0.2f, cy - s, cx + s * 0.75f, cy + s, dp(1.5f), dp(1.5f), pincelIcono)
+        } else {
+            ruta.reset()
+            ruta.moveTo(cx - s * 0.6f, cy - s)
+            ruta.lineTo(cx + s * 0.85f, cy)
+            ruta.lineTo(cx - s * 0.6f, cy + s)
+            ruta.close()
+            canvas.drawPath(ruta, pincelIcono)
+        }
+
+        // Siguiente
+        cx = der - celda * 0.5f
+        ruta.reset()
+        ruta.moveTo(cx - s * 0.7f, cy - s)
+        ruta.lineTo(cx + s * 0.5f, cy)
+        ruta.lineTo(cx - s * 0.7f, cy + s)
+        ruta.close()
+        canvas.drawPath(ruta, pincelIcono)
+        canvas.drawRect(cx + s * 0.6f, cy - s, cx + s * 0.95f, cy + s, pincelIcono)
     }
 }
