@@ -39,6 +39,7 @@ app/src/main/java/com/f7nagix7/isladinamica/
 ├── EditorActivity.kt / EditorView.kt   Editor visual: mover y redimensionar con los dedos
 ├── IslaAccessibilityService.kt   Servicio que mantiene la isla en pantalla
 ├── NotificacionesService.kt      Recibe notificaciones y las manda a la isla
+├── MusicaMonitor.kt              Lee la música de cualquier reproductor
 ├── Ajustes.kt                    Claves y valores por defecto de la configuración
 └── isla/
     ├── ContenidoIsla.kt          Qué muestra la isla + IslaHub (une servicios y controlador)
@@ -86,15 +87,22 @@ Estados: ✅ terminado y compilado · 🔄 en curso · ⏳ pendiente
 - ✅ Ajustes de animación: velocidad (50–200 %) y rebote activable
 - ✅ La isla real se quita mientras el editor está abierto (así no se ve doble)
 
-### Fase 5: Batería, temporizador y cronómetro ⏳
-- ⏳ Al conectar el cargador: rayo y porcentaje; aviso de batería baja
-- ⏳ Temporizador y cronómetro creados desde la app, con pausa y cancelar desde la isla; alarma con vibración al terminar
-- ⏳ Cada evento se activa o desactiva por separado
+### Fase 5: Música ✅
+- ✅ Lee lo que suena en cualquier reproductor (sesiones multimedia): título, artista y portada
+- ✅ Isla **compacta** cuando suena música: portada a la izquierda y onda animada a la derecha
+- ✅ Tocar la isla compacta la expande con **anterior, pausa/play y siguiente**
+- ✅ Deslizar a los lados cambia de canción; mantener presionada abre el reproductor
+- ✅ Al cambiar de canción la isla se expande unos segundos
+- ✅ En modo «solo con notificaciones» aparece al empezar o cambiar la canción y se va
+- ✅ Tocar fuera de la isla expandida la cierra
+- ✅ Portada reducida a 128 px (unos 64 KB); la onda solo se redibuja mientras suena
+- ✅ Interruptor «Mostrar música»
 
-### Fase 6: Música ⏳
-- ⏳ Portada, canción y artista de cualquier reproductor (MediaSession)
-- ⏳ Controles: anterior, pausa/reproducir, siguiente; deslizar a los lados cambia de canción
-- ⏳ Onda animada con el color de la portada
+### Fase 6: Batería, temporizador y cronómetro ⏳
+- ⏳ Al conectar el cargador: rayo y porcentaje; aviso de batería baja
+- ⏳ Temporizador y cronómetro con pausa y cancelar desde la isla; alarma exacta con vibración al terminar
+- ⏳ Botón de la isla en los ajustes rápidos (mosaico)
+- ⏳ Cada evento se activa o desactiva por separado
 
 ### Fase 7: Llamadas ⏳
 - ⏳ Llamada entrante: foto, nombre y botones de contestar/colgar
