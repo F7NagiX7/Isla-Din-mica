@@ -344,7 +344,7 @@ class IslaController(private val context: Context) {
         titulo = d.titulo,
         texto = d.artista,
         alTocar = { d.abrir() },
-        controlesMusica = true,
+        controles = CONTROLES_MUSICA,
         reproduciendo = d.reproduciendo,
     )
 
