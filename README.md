@@ -40,6 +40,9 @@ app/src/main/java/com/f7nagix7/isladinamica/
 ├── IslaAccessibilityService.kt   Servicio que mantiene la isla en pantalla
 ├── NotificacionesService.kt      Recibe notificaciones y las manda a la isla
 ├── MusicaMonitor.kt              Lee la música de cualquier reproductor
+├── Reloj.kt / RelojActivity.kt   Temporizador y cronómetro (alarma exacta)
+├── EventosSistema.kt             Carga y batería baja
+├── IslaTile.kt                   Botón de ajustes rápidos
 ├── Ajustes.kt                    Claves y valores por defecto de la configuración
 └── isla/
     ├── ContenidoIsla.kt          Qué muestra la isla + IslaHub (une servicios y controlador)
@@ -98,27 +101,46 @@ Estados: ✅ terminado y compilado · 🔄 en curso · ⏳ pendiente
 - ✅ Portada reducida a 128 px (unos 64 KB); la onda solo se redibuja mientras suena
 - ✅ Interruptor «Mostrar música»
 
-### Fase 6: Batería, temporizador y cronómetro ⏳
-- ⏳ Al conectar el cargador: rayo y porcentaje; aviso de batería baja
-- ⏳ Temporizador y cronómetro con pausa y cancelar desde la isla; alarma exacta con vibración al terminar
-- ⏳ Botón de la isla en los ajustes rápidos (mosaico)
-- ⏳ Cada evento se activa o desactiva por separado
+### Fase 6: Carga, batería, temporizador y cronómetro ✅
+- ✅ Aviso al conectar el cargador: rayo y porcentaje
+- ✅ Aviso de batería baja (15 %) y crítica (5 %), una sola vez por descarga
+- ✅ Temporizador y cronómetro creados desde la app (pantalla propia con atajos de 1, 5, 10 y 30 min)
+- ✅ Mientras corren, la isla compacta muestra el icono y el tiempo; al tocarla se expande con pausa/reanudar y detener
+- ✅ El temporizador usa la alarma exacta del sistema: suena a tiempo aunque el teléfono esté en reposo; vibra y suena hasta 20 s; tocar la isla lo silencia
+- ✅ Botón «Isla» en los ajustes rápidos para encenderla y apagarla
+- ✅ Interruptores: carga, batería baja, reloj
+
+## Plan para traer el resto de funciones del proyecto de referencia
+
+Solo se copian ideas de funciones; el código es propio.
 
 ### Fase 7: Llamadas ⏳
-- ⏳ Llamada entrante: foto, nombre y botones de contestar/colgar
-- ⏳ Llamada en curso: duración
+- ⏳ Llamada entrante: foto y nombre del contacto, botones de contestar y colgar
+- ⏳ Llamada en curso: duración y colgar desde la isla
+- ⏳ Permisos pedidos al usuario: teléfono, contactos, registro de llamadas, contestar llamadas
 
-### Fase 8: Prioridades y pulido ⏳
-- ⏳ Activar/desactivar cada función por separado
-- ⏳ Si hay dos actividades a la vez (ej. música y temporizador), la segunda pasa a una burbuja junto a la isla
+### Fase 8: Más eventos del sistema ⏳
+- ⏳ Auriculares conectados (con su batería), modo de sonido (silencio, vibrar, sonido), modo avión
+- ⏳ Wi-Fi, zona Wi-Fi, USB, ahorro de batería, No molestar, próxima alarma
+- ⏳ Cada evento con su propio interruptor
+
+### Fase 9: Más actividades ⏳
+- ⏳ Descargas: icono de la app con anillo de progreso
+- ⏳ Linterna con toque para apagar
+- ⏳ Navegación, viajes y entregas (flecha de giro, distancia y hora de llegada, leídos de la notificación)
+- ⏳ Notificaciones con botones de responder y marcar como leído
+- ⏳ Historial de notificaciones
 - ⏳ Reglas por app: qué apps muestran notificación y cuáles no
+
+### Fase 10: Pulido final ⏳
+- ⏳ Segunda actividad en una burbuja junto a la isla (ej. música y temporizador a la vez)
+- ⏳ Prioridad entre actividades (llamada > temporizador > música)
+- ⏳ Gestos configurables (qué hace tocar, doble toque y mantener)
 - ⏳ Ocultar en pantalla completa (juegos, videos)
+- ⏳ Opción de servicio fijo si el fabricante cierra la isla
 - ⏳ Optimización final para gama baja
 
-### Ideas guardadas para después (del proyecto Arusaky/Dynamic-Island-)
-Solo se tomaron ideas de su README; el código es propio.
-- Letras sincronizadas en la música (se descarta por ahora: necesita internet y más memoria)
-- Eventos cortos: auriculares, Wi-Fi, modo avión, modo de sonido, No molestar
-- Descargas con anillo de progreso, linterna, navegación
-- Historial de notificaciones
-- Si en tu teléfono se nota un tirón al animar: separar la isla en dos ventanas, una de dibujo que no cambia de tamaño y otra invisible que recibe los toques
+### Decidido no incluir (y por qué)
+- Letras sincronizadas: necesitan internet y más memoria
+- Pagos NFC, desbloqueo facial con Shizuku, Liquid Glass, actualizaciones automáticas: dependen de permisos especiales o de funciones que no son fiables entre teléfonos
+- Jetpack Compose: haría el APK decenas de veces más pesado (60 KB frente a unos 3 MB)
