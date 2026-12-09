@@ -54,9 +54,9 @@ class IslaController(private val context: Context) {
      *  - mantener presionada (en reposo): abre la app Isla Dinámica
      */
     private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-        override fun onDown(e: MotionEvent?): Boolean = true
+        override fun onDown(e: MotionEvent): Boolean = true
 
-        override fun onSingleTapUp(e: MotionEvent?): Boolean {
+        override fun onSingleTapUp(e: MotionEvent): Boolean {
             if (estado == Estado.EXPANDIDA) {
                 contenidoActual?.alTocar?.invoke()
                 colapsar()
@@ -64,11 +64,11 @@ class IslaController(private val context: Context) {
             return true
         }
 
-        override fun onLongPress(e: MotionEvent?) {
+        override fun onLongPress(e: MotionEvent) {
             if (estado == Estado.REPOSO) abrirApp()
         }
 
-        override fun onFling(e1: MotionEvent?, e2: MotionEvent?, vx: Float, vy: Float): Boolean {
+        override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
             if (estado == Estado.EXPANDIDA && vy < -400f && abs(vy) > abs(vx)) {
                 colapsar()
                 return true
