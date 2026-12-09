@@ -34,7 +34,8 @@ Todas las versiones usan la misma firma, así que cada APK nuevo se instala enci
 
 ```
 app/src/main/java/com/f7nagix7/isladinamica/
-├── MainActivity.kt               Pantalla principal (estado, permisos, interruptor)
+├── MainActivity.kt               Pantalla principal (permisos, modo, notificaciones)
+├── PersonalizarActivity.kt       Personalización con vista previa en vivo
 ├── IslaAccessibilityService.kt   Servicio que mantiene la isla en pantalla
 ├── NotificacionesService.kt      Recibe notificaciones y las manda a la isla
 ├── Ajustes.kt                    Claves y valores por defecto de la configuración
@@ -66,13 +67,16 @@ Estados: ✅ terminado y compilado · 🔄 en curso · ⏳ pendiente
 - ✅ Botón «Enviar notificación de prueba» (notificación real del sistema)
 - ✅ Animación de expandir y contraer (rebote suave al abrir)
 
-### Fase 3: Personalización ⏳
-- ⏳ Posición: centro, izquierda, derecha
-- ⏳ Ancho, altura, margen superior y radio de esquinas (deslizadores)
-- ⏳ Color de fondo (escala de grises) y transparencia
-- ⏳ Tiempo que la notificación se queda en pantalla
-- ⏳ Vista previa en tiempo real dentro de la app y en la isla real
-- ⏳ Restablecer valores por defecto
+### Fase 3: Personalización ✅
+- ✅ Pantalla **Personalizar** con vista previa fija arriba (tócala para verla expandida)
+- ✅ Posición: izquierda, centro, derecha, y distancia desde arriba
+- ✅ Ancho, altura y redondez de esquinas
+- ✅ Color (negro, grafito, gris oscuro, gris, blanco); el texto se vuelve oscuro si el fondo es claro
+- ✅ Opacidad (30–100 %)
+- ✅ Tiempo que la notificación se queda en pantalla (2–10 s)
+- ✅ La isla real se queda visible mientras personalizas (aunque el modo sea «solo con notificaciones») y cambia al instante
+- ✅ Botones «Probar en la isla real» y «Restablecer valores»
+- ✅ **Arreglo de la notificación doble:** la app detecta qué apps muestran ventana emergente (importancia alta) y lleva directo a su ajuste para quitarla. La notificación sigue sonando y saliendo en la isla
 
 ### Fase 4: Editor visual y animaciones ⏳
 - ⏳ Editor a pantalla completa: arrastrar la isla (posición manual) y redimensionarla con los dedos

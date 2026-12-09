@@ -46,6 +46,14 @@ class NotificacionesService : NotificationListenerService() {
         if (anterior != null && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE) != 0) return
         vistas[sbn.key] = firma
 
+        // Importancia alta = Android también muestra su ventana emergente (aviso doble).
+        // Se recuerda la app para ofrecer quitar esa ventana desde la pantalla principal.
+        if (mapa != null && ranking.importance >= NotificationManager.IMPORTANCE_HIGH &&
+            sbn.packageName != packageName
+        ) {
+            registrarEmergente(sbn.packageName)
+        }
+
         // Foto del contacto (si hay) o icono de la app.
         val foto = runCatching { n.getLargeIcon()?.loadDrawable(this) }.getOrNull()
         val icono = foto ?: runCatching { packageManager.getApplicationIcon(sbn.packageName) }.getOrNull()
@@ -80,6 +88,13 @@ class NotificacionesService : NotificationListenerService() {
             if (ranking.importance < NotificationManager.IMPORTANCE_DEFAULT) return false
         }
         return true
+    }
+
+    private fun registrarEmergente(paquete: String) {
+        val prefs = Ajustes.prefs(this)
+        val actuales = Ajustes.appsEmergentes(prefs)
+        if (paquete in actuales) return
+        prefs.edit().putStringSet(Ajustes.APPS_EMERGENTES, actuales + paquete).apply()
     }
 
     private fun nombreApp(paquete: String): String = runCatching {

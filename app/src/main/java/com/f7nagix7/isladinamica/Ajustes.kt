@@ -28,6 +28,41 @@ object Ajustes {
     const val DURACION_NOTIF_S = "duracion_notif_s"
     const val DEF_DURACION_NOTIF_S = 4
 
+    /** Apps que mandan notificaciones con ventana emergente (causan el aviso doble). */
+    const val APPS_EMERGENTES = "apps_emergentes"
+
+    // Fase 3: personalización
+    const val POSICION = "posicion"
+    const val POS_IZQUIERDA = "izquierda"
+    const val POS_CENTRO = "centro"
+    const val POS_DERECHA = "derecha"
+    const val ESQUINAS_PCT = "esquinas_pct"
+    const val COLOR = "color"
+    const val OPACIDAD_PCT = "opacidad_pct"
+
+    const val DEF_ESQUINAS_PCT = 100
+    const val DEF_COLOR = 0xFF000000.toInt()
+    const val DEF_OPACIDAD_PCT = 100
+
+    /** Colores disponibles: solo negro, grises y blanco. */
+    val COLORES = intArrayOf(
+        0xFF000000.toInt(), 0xFF1C1C1E.toInt(), 0xFF3A3A3C.toInt(),
+        0xFF8E8E93.toInt(), 0xFFF2F2F2.toInt(),
+    )
+    val NOMBRES_COLORES = arrayOf("Negro", "Grafito", "Gris oscuro", "Gris", "Blanco")
+
+    // Límites de los deslizadores
+    const val ANCHO_MIN = 60; const val ANCHO_MAX = 300
+    const val ALTO_MIN = 20; const val ALTO_MAX = 60
+    const val MARGEN_MIN = 0; const val MARGEN_MAX = 80
+    const val OPACIDAD_MIN = 30
+    const val DURACION_MIN = 2; const val DURACION_MAX = 10
+
+    /** Claves que «Restablecer» devuelve a su valor por defecto. */
+    val CLAVES_APARIENCIA = arrayOf(
+        ANCHO_DP, ALTO_DP, MARGEN_SUP_DP, POSICION, ESQUINAS_PCT, COLOR, OPACIDAD_PCT, DURACION_NOTIF_S,
+    )
+
     fun prefs(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
 
@@ -41,4 +76,18 @@ object Ajustes {
     fun notifActivas(p: SharedPreferences) = p.getBoolean(NOTIF_ACTIVAS, true)
     fun duracionNotifMs(p: SharedPreferences) =
         p.getInt(DURACION_NOTIF_S, DEF_DURACION_NOTIF_S) * 1000L
+
+    fun appsEmergentes(p: SharedPreferences): Set<String> =
+        p.getStringSet(APPS_EMERGENTES, emptySet()) ?: emptySet()
+
+    fun posicion(p: SharedPreferences) = p.getString(POSICION, POS_CENTRO) ?: POS_CENTRO
+    fun redondez(p: SharedPreferences) = p.getInt(ESQUINAS_PCT, DEF_ESQUINAS_PCT) / 100f
+    fun color(p: SharedPreferences) = p.getInt(COLOR, DEF_COLOR)
+    fun opacidadPct(p: SharedPreferences) = p.getInt(OPACIDAD_PCT, DEF_OPACIDAD_PCT)
+
+    /** Color de fondo con la transparencia ya aplicada. */
+    fun colorConOpacidad(p: SharedPreferences): Int {
+        val alfa = (opacidadPct(p).coerceIn(OPACIDAD_MIN, 100) * 255 / 100)
+        return (color(p) and 0x00FFFFFF) or (alfa shl 24)
+    }
 }

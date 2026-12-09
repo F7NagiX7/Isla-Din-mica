@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fondo"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Encabezado -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="20dp">
+
+        <TextView
+            android:id="@+id/btnVolver"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Volver"
+            android:gravity="center"
+            android:text="←"
+            android:textColor="@color/texto"
+            android:textSize="24sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="Personalizar"
+            android:textColor="@color/texto"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Vista previa: se queda fija arriba mientras bajas por los ajustes -->
+    <FrameLayout
+        android:id="@+id/marcoPrevia"
+        android:layout_width="match_parent"
+        android:layout_height="130dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/fondo_pantalla_previa"
+        android:clipChildren="true">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:text="Toca la vista previa para ver la isla expandida"
+            android:textColor="#B0FFFFFF"
+            android:textSize="12sp" />
+    </FrameLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="24dp">
+
+            <!-- Posición -->
+            <LinearLayout style="@style/Tarjeta">
+
+                <TextView
+                    style="@style/TituloTarjeta"
+                    android:text="Posición" />
+
+                <RadioGroup
+                    android:id="@+id/grupoPosicion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/posIzq"
+                        style="@style/Segmento"
+                        android:text="Izquierda" />
+
+                    <RadioButton
+                        android:id="@+id/posCentro"
+                        style="@style/Segmento"
+                        android:layout_marginStart="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:text="Centro" />
+
+                    <RadioButton
+                        android:id="@+id/posDer"
+                        style="@style/Segmento"
+                        android:text="Derecha" />
+                </RadioGroup>
+
+                <include
+                    android:id="@+id/deslMargen"
+                    layout="@layout/fila_deslizador" />
+            </LinearLayout>
+
+            <!-- Tamaño y forma -->
+            <LinearLayout style="@style/Tarjeta">
+
+                <TextView
+                    style="@style/TituloTarjeta"
+                    android:text="Tamaño y forma" />
+
+                <include
+                    android:id="@+id/deslAncho"
+                    layout="@layout/fila_deslizador" />
+
+                <include
+                    android:id="@+id/deslAlto"
+                    layout="@layout/fila_deslizador" />
+
+                <include
+                    android:id="@+id/deslEsquinas"
+                    layout="@layout/fila_deslizador" />
+            </LinearLayout>
+
+            <!-- Color -->
+            <LinearLayout style="@style/Tarjeta">
+
+                <TextView
+                    style="@style/TituloTarjeta"
+                    android:text="Color" />
+
+                <TextView
+                    android:id="@+id/txtColor"
+                    style="@style/TextoSec" />
+
+                <LinearLayout
+                    android:id="@+id/filaColores"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal" />
+
+                <include
+                    android:id="@+id/deslOpacidad"
+                    layout="@layout/fila_deslizador" />
+            </LinearLayout>
+
+            <!-- Notificaciones -->
+            <LinearLayout style="@style/Tarjeta">
+
+                <TextView
+                    style="@style/TituloTarjeta"
+                    android:text="Notificaciones" />
+
+                <include
+                    android:id="@+id/deslDuracion"
+                    layout="@layout/fila_deslizador" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnProbar"
+                style="@style/BotonPrincipal"
+                android:layout_marginTop="18dp"
+                android:text="Probar en la isla real" />
+
+            <Button
+                android:id="@+id/btnRestablecer"
+                style="@style/BotonSec"
+                android:layout_marginTop="10dp"
+                android:text="Restablecer valores" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

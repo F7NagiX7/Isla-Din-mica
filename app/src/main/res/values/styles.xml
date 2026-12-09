@@ -52,6 +52,17 @@
         <item name="android:buttonTint">@color/acento</item>
     </style>
 
+    <style name="Segmento">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/fondo_segmento</item>
+        <item name="android:button">@null</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/texto_segmento</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <style name="Separador">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">1dp</item>

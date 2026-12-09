@@ -22,7 +22,14 @@ class ContenidoIsla(
 object IslaHub {
     var controlador: IslaController? = null
 
+    /** ¿Está la isla conectada (servicio de accesibilidad funcionando)? */
+    val conectada: Boolean get() = controlador != null
+
     fun mostrar(contenido: ContenidoIsla) {
         controlador?.mostrarContenido(contenido)
+    }
+
+    fun vistaPrevia(activa: Boolean) {
+        controlador?.vistaPrevia = activa
     }
 }

@@ -53,7 +53,7 @@ class IslaController(private val context: Context) {
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT
     ).apply {
-        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        gravity = Gravity.TOP or Gravity.START
         title = "IslaDinamica"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             // Permite dibujar en la zona de la cámara frontal / barra de estado.
@@ -74,11 +74,48 @@ class IslaController(private val context: Context) {
 
     private fun altoExpandida() = dp(68)
 
+    /**
+     * Posición horizontal para un ancho dado. Al expandirse, la isla crece
+     * desde su posición pero nunca se sale de la pantalla.
+     */
+    private fun xPara(ancho: Int): Int {
+        val pantalla = context.resources.displayMetrics.widthPixels
+        val borde = dp(10)
+        val lateral = dp(16)
+        val x = when (Ajustes.posicion(prefs)) {
+            Ajustes.POS_IZQUIERDA -> lateral
+            Ajustes.POS_DERECHA -> pantalla - ancho - lateral
+            else -> (pantalla - ancho) / 2
+        }
+        val maxX = (pantalla - ancho - borde).coerceAtLeast(borde)
+        return x.coerceIn(minOf(borde, maxX), maxX)
+    }
+
+    /** Aplica color, transparencia y esquinas a la vista. */
+    private fun aplicarApariencia(v: IslaView) {
+        v.colorFondo = Ajustes.colorConOpacidad(prefs)
+        v.redondez = Ajustes.redondez(prefs)
+    }
+
+    /**
+     * true mientras la pantalla «Personalizar» está abierta: la isla se queda visible
+     * en reposo aunque el modo sea «solo con notificaciones», para ver los cambios en vivo.
+     */
+    var vistaPrevia: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            aplicarAjustes()
+        }
+
+    private fun visibleEnReposo() = Ajustes.siempreVisible(prefs) || vistaPrevia
+
     // ---- API pública ----
 
     /** Lee los ajustes guardados y aplica el estado correcto. */
     fun aplicarAjustes() {
         params.y = dp(Ajustes.margenSupDp(prefs))
+        vista?.let { aplicarApariencia(it) }
         if (!Ajustes.islaActiva(prefs)) {
             cancelarTodo()
             quitarVentana()
@@ -87,7 +124,7 @@ class IslaController(private val context: Context) {
         // Si está mostrando algo, los cambios se aplican al colapsar.
         if (estado == Estado.EXPANDIDA) return
 
-        if (Ajustes.siempreVisible(prefs)) {
+        if (visibleEnReposo()) {
             ponerEnReposoDirecto()
         } else {
             cancelarTodo()
@@ -121,7 +158,7 @@ class IslaController(private val context: Context) {
         v.setOnClickListener(null)
         v.isClickable = false
 
-        val ocultarAlFinal = !Ajustes.islaActiva(prefs) || !Ajustes.siempreVisible(prefs)
+        val ocultarAlFinal = !Ajustes.islaActiva(prefs) || !visibleEnReposo()
         animarA(
             anchoReposo(), altoReposo(), contenidoFinal = 0f,
             alfaFinal = if (ocultarAlFinal) 0f else 1f,
@@ -146,7 +183,9 @@ class IslaController(private val context: Context) {
     private fun agregarVentana(ancho: Int, alto: Int, alfaInicial: Float): IslaView {
         params.width = ancho
         params.height = alto
+        params.x = xPara(ancho)
         val nueva = IslaView(context)
+        aplicarApariencia(nueva)
         nueva.alpha = alfaInicial
         vista = nueva
         wm.addView(nueva, params)
@@ -167,6 +206,7 @@ class IslaController(private val context: Context) {
         } else {
             params.width = anchoReposo()
             params.height = altoReposo()
+            params.x = xPara(params.width)
             v.alpha = 1f
             v.contenido = null
             v.progresoContenido = 0f
@@ -203,6 +243,7 @@ class IslaController(private val context: Context) {
                 val tl = t.coerceIn(0f, 1f)
                 params.width = (w0 + (anchoFinal - w0) * t).toInt().coerceAtLeast(1)
                 params.height = (h0 + (altoFinal - h0) * t).toInt().coerceAtLeast(1)
+                params.x = xPara(params.width)
                 v.progresoContenido = c0 + (contenidoFinal - c0) * tl
                 v.alpha = a0 + (alfaFinal - a0) * tl
                 if (vista === v) runCatching { wm.updateViewLayout(v, params) }

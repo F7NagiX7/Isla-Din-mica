@@ -14,6 +14,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
@@ -76,12 +78,60 @@ class MainActivity : Activity() {
             Ajustes.NOTIF_ACTIVAS, Ajustes.notifActivas(prefs)
         )
         findViewById<Button>(R.id.btnPrueba).setOnClickListener { enviarPrueba() }
+
+        findViewById<Button>(R.id.btnPersonalizar).setOnClickListener {
+            startActivity(Intent(this, PersonalizarActivity::class.java))
+        }
     }
 
     override fun onResume() {
         super.onResume()
         actualizarEstado()
+        mostrarAppsEmergentes()
     }
+
+    // ---- Apps con ventana emergente (notificación doble) ----
+
+    private fun mostrarAppsEmergentes() {
+        val lista = findViewById<LinearLayout>(R.id.listaEmergentes)
+        lista.removeAllViews()
+        val apps = Ajustes.appsEmergentes(prefs)
+            .filter { esInstalada(it) }
+            .sortedBy { nombreApp(it).lowercase() }
+        findViewById<View>(R.id.txtSinEmergentes).visibility =
+            if (apps.isEmpty()) View.VISIBLE else View.GONE
+
+        for (paquete in apps) {
+            val fila = layoutInflater.inflate(R.layout.fila_app, lista, false)
+            fila.findViewById<ImageView>(R.id.appIcono)
+                .setImageDrawable(runCatching { packageManager.getApplicationIcon(paquete) }.getOrNull())
+            fila.findViewById<TextView>(R.id.appNombre).text = nombreApp(paquete)
+            fila.findViewById<Button>(R.id.appAjustar).setOnClickListener {
+                abrirAjustesNotificacion(paquete)
+            }
+            fila.findViewById<View>(R.id.appQuitar).setOnClickListener {
+                val nuevas = Ajustes.appsEmergentes(prefs) - paquete
+                prefs.edit().putStringSet(Ajustes.APPS_EMERGENTES, nuevas).apply()
+                mostrarAppsEmergentes()
+            }
+            lista.addView(fila)
+        }
+    }
+
+    private fun abrirAjustesNotificacion(paquete: String) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, paquete)
+        val alterno = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", paquete, null))
+        runCatching { startActivity(intent) }.onFailure { runCatching { startActivity(alterno) } }
+    }
+
+    private fun esInstalada(paquete: String) =
+        runCatching { packageManager.getApplicationInfo(paquete, 0) }.isSuccess
+
+    private fun nombreApp(paquete: String): String = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(paquete, 0)).toString()
+    }.getOrDefault(paquete)
 
     private fun configurarFila(idFila: Int, titulo: String, desc: String, clave: String, valor: Boolean) {
         val fila = findViewById<View>(idFila)

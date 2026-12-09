@@ -47,9 +47,17 @@ class IslaView(context: Context) : View(context) {
     var redondez: Float = 1f
         set(v) { field = v.coerceIn(0f, 1f); invalidate() }
 
+    /** Color de fondo (con transparencia). El texto cambia a oscuro si el fondo es claro. */
     var colorFondo: Int
         get() = pincelFondo.color
-        set(v) { pincelFondo.color = v; invalidate() }
+        set(v) {
+            pincelFondo.color = v
+            val r = Color.red(v); val g = Color.green(v); val b = Color.blue(v)
+            val claro = (0.299 * r + 0.587 * g + 0.114 * b) > 150
+            pincelTitulo.color = if (claro) 0xFF111111.toInt() else 0xFFF2F2F2.toInt()
+            pincelTexto.color = if (claro) 0xFF4A4A4A.toInt() else 0xFFA0A0A0.toInt()
+            invalidate()
+        }
 
     var contenido: ContenidoIsla? = null
         set(v) { field = v; anchoCache = -1; invalidate() }
