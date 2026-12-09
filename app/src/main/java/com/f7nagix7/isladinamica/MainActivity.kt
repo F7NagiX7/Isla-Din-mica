@@ -79,6 +79,26 @@ class MainActivity : Activity() {
         )
         findViewById<Button>(R.id.btnPrueba).setOnClickListener { enviarPrueba() }
 
+        // --- Eventos y reloj ---
+        configurarFila(
+            R.id.filaCarga, "Aviso al conectar el cargador",
+            "Rayo y porcentaje de batería",
+            Ajustes.EVENTO_CARGA, Ajustes.eventoCarga(prefs)
+        )
+        configurarFila(
+            R.id.filaBateriaBaja, "Aviso de batería baja",
+            "Cuando llega al 15 % y al 5 %",
+            Ajustes.EVENTO_BATERIA_BAJA, Ajustes.eventoBateriaBaja(prefs)
+        )
+        configurarFila(
+            R.id.filaReloj, "Mostrar temporizador y cronómetro",
+            "El tiempo aparece en la isla mientras corre",
+            Ajustes.RELOJ_ACTIVO, Ajustes.relojActivo(prefs)
+        )
+        findViewById<Button>(R.id.btnReloj).setOnClickListener {
+            startActivity(Intent(this, RelojActivity::class.java))
+        }
+
         // --- Música ---
         configurarFila(
             R.id.filaMusica, "Mostrar música",

@@ -4,6 +4,12 @@
 
     <!-- Solo para la notificación de prueba (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Temporizador: alarma exacta y vibración al terminar. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Para leer el nombre e icono de las apps que mandan notificaciones (Android 11+). -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -31,6 +37,30 @@
             android:name=".PersonalizarActivity"
             android:exported="false"
             android:label="Personalizar" />
+
+        <activity
+            android:name=".RelojActivity"
+            android:exported="false"
+            android:label="Temporizador y cronómetro" />
+
+        <receiver
+            android:name=".RelojReceiver"
+            android:exported="false" />
+
+        <!-- Botón de la isla en los ajustes rápidos. -->
+        <service
+            android:name=".IslaTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile"
+            android:label="Isla"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
 
         <activity
             android:name=".EditorActivity"

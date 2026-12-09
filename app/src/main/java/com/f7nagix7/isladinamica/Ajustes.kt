@@ -69,6 +69,11 @@ object Ajustes {
     // Fase 5: música
     const val MUSICA_ACTIVA = "musica_activa"
 
+    // Fase 6: eventos y reloj
+    const val EVENTO_CARGA = "evento_carga"
+    const val EVENTO_BATERIA_BAJA = "evento_bateria_baja"
+    const val RELOJ_ACTIVO = "reloj_activo"
+
     /** Claves que «Restablecer» devuelve a su valor por defecto. */
     val CLAVES_APARIENCIA = arrayOf(
         ANCHO_DP, ALTO_DP, MARGEN_SUP_DP, POSICION, ESQUINAS_PCT, COLOR, OPACIDAD_PCT, DURACION_NOTIF_S,
@@ -113,4 +118,7 @@ object Ajustes {
     fun duracion(p: SharedPreferences, baseMs: Long): Long = baseMs * 100 / velocidadPct(p)
 
     fun musicaActiva(p: SharedPreferences) = p.getBoolean(MUSICA_ACTIVA, true)
+    fun eventoCarga(p: SharedPreferences) = p.getBoolean(EVENTO_CARGA, true)
+    fun eventoBateriaBaja(p: SharedPreferences) = p.getBoolean(EVENTO_BATERIA_BAJA, true)
+    fun relojActivo(p: SharedPreferences) = p.getBoolean(RELOJ_ACTIVO, true)
 }

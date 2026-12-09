@@ -20,6 +20,8 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import com.f7nagix7.isladinamica.Ajustes
 import com.f7nagix7.isladinamica.MainActivity
+import com.f7nagix7.isladinamica.R
+import com.f7nagix7.isladinamica.Reloj
 import kotlin.math.abs
 
 /**
@@ -51,6 +53,27 @@ class IslaController(private val context: Context) {
     /** Música actual (la última que informó el monitor). */
     private var musica: DatosMusica? = IslaHub.musica
     private var mostrandoMusica = false
+    private var mostrandoReloj = false
+
+    /** Mientras hay un temporizador o cronómetro corriendo, actualiza el tiempo cada segundo. */
+    private val tick = object : Runnable {
+        override fun run() {
+            val v = vista
+            if (v != null) {
+                if (estado == Estado.COMPACTA && !hayMusicaSonando() && hayRelojCorriendo()) {
+                    v.textoCompacto = Reloj.texto()
+                } else if (estado == Estado.EXPANDIDA && mostrandoReloj && Reloj.activo) {
+                    refrescarReloj()
+                }
+            }
+            programarTick()
+        }
+    }
+
+    private fun programarTick() {
+        handler.removeCallbacks(tick)
+        if (Reloj.activo && !Reloj.pausado && !Reloj.terminado) handler.postDelayed(tick, 1000)
+    }
 
     /**
      * Gestos sobre la isla:
@@ -67,11 +90,12 @@ class IslaController(private val context: Context) {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             when {
                 estado == Estado.EXPANDIDA && mostrandoMusica -> tocarMusica(e.x)
+                estado == Estado.EXPANDIDA && mostrandoReloj -> tocarReloj(e.x)
                 estado == Estado.EXPANDIDA -> {
                     contenidoActual?.alTocar?.invoke()
                     colapsar()
                 }
-                estado == Estado.COMPACTA -> mostrarMusica()
+                estado == Estado.COMPACTA -> if (hayMusicaSonando()) mostrarMusica() else mostrarReloj()
             }
             return true
         }
@@ -79,7 +103,7 @@ class IslaController(private val context: Context) {
         override fun onLongPress(e: MotionEvent) {
             when (estado) {
                 Estado.REPOSO -> abrirApp()
-                Estado.COMPACTA -> musica?.abrir?.invoke()
+                Estado.COMPACTA -> if (hayMusicaSonando()) musica?.abrir?.invoke() else abrirApp()
                 else -> {}
             }
         }
@@ -89,7 +113,8 @@ class IslaController(private val context: Context) {
                 colapsar()
                 return true
             }
-            val conMusica = estado == Estado.COMPACTA || (estado == Estado.EXPANDIDA && mostrandoMusica)
+            val conMusica = (estado == Estado.COMPACTA && hayMusicaSonando()) ||
+                (estado == Estado.EXPANDIDA && mostrandoMusica)
             if (conMusica && abs(vx) > 900f && abs(vx) > abs(vy)) {
                 val d = musica ?: return false
                 vista?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -203,10 +228,12 @@ class IslaController(private val context: Context) {
 
     private fun hayMusicaSonando() = Ajustes.musicaActiva(prefs) && musica?.reproduciendo == true
 
+    private fun hayRelojCorriendo() = Ajustes.relojActivo(prefs) && Reloj.activo && !Reloj.terminado
+
     /** Estado en el que la isla descansa cuando no está mostrando nada. */
     private fun baseDeseada(): Estado = when {
         !Ajustes.islaActiva(prefs) || pausada -> Estado.OCULTA
-        visibleEnReposo() -> if (hayMusicaSonando()) Estado.COMPACTA else Estado.REPOSO
+        visibleEnReposo() -> if (hayMusicaSonando() || hayRelojCorriendo()) Estado.COMPACTA else Estado.REPOSO
         else -> Estado.OCULTA
     }
 
@@ -214,6 +241,7 @@ class IslaController(private val context: Context) {
 
     /** Lee los ajustes guardados y aplica el estado correcto (sin animar). */
     fun aplicarAjustes() {
+        programarTick()
         params.y = dp(Ajustes.margenSupDp(prefs))
         vista?.let { aplicarApariencia(it) }
         val base = baseDeseada()
@@ -228,12 +256,13 @@ class IslaController(private val context: Context) {
     }
 
     /** Expande la isla mostrando un contenido durante unos segundos. */
-    fun mostrarContenido(c: ContenidoIsla, esMusica: Boolean = false) {
+    fun mostrarContenido(c: ContenidoIsla, esMusica: Boolean = false, esReloj: Boolean = false) {
         if (!Ajustes.islaActiva(prefs) || pausada) return
         handler.removeCallbacks(colapsarTarea)
 
         val v = vista ?: agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 0f, compacta = false)
         mostrandoMusica = esMusica
+        mostrandoReloj = esReloj
         v.contenido = c
         contenidoActual = c
         estado = Estado.EXPANDIDA
@@ -249,6 +278,7 @@ class IslaController(private val context: Context) {
         handler.removeCallbacks(colapsarTarea)
         val v = vista ?: return
         mostrandoMusica = false
+        mostrandoReloj = false
 
         val base = baseDeseada()
         val ocultarAlFinal = base == Estado.OCULTA
@@ -270,6 +300,7 @@ class IslaController(private val context: Context) {
     }
 
     fun ocultar() {
+        handler.removeCallbacks(tick)
         cancelarTodo()
         quitarVentana()
     }
@@ -361,19 +392,99 @@ class IslaController(private val context: Context) {
         )
     }
 
-    private fun tiempoExpandida(): Long =
-        if (mostrandoMusica) maxOf(Ajustes.duracionNotifMs(prefs), 6000L)
-        else Ajustes.duracionNotifMs(prefs)
+    private fun tiempoExpandida(): Long = when {
+        mostrandoReloj && Reloj.terminado -> 20_000L
+        mostrandoMusica || mostrandoReloj -> maxOf(Ajustes.duracionNotifMs(prefs), 6000L)
+        else -> Ajustes.duracionNotifMs(prefs)
+    }
 
     private fun reiniciarTemporizador() {
         handler.removeCallbacks(colapsarTarea)
         handler.postDelayed(colapsarTarea, tiempoExpandida())
     }
 
+    private fun iconoReloj() = context.getDrawable(
+        if (Reloj.tipo == Reloj.Tipo.CRONOMETRO) R.drawable.ic_cronometro else R.drawable.ic_temporizador
+    )
+
     private fun actualizarCompacto(v: IslaView, compacta: Boolean) {
+        val conMusica = compacta && hayMusicaSonando()
+        val conReloj = compacta && !conMusica && hayRelojCorriendo()
         v.compacto = compacta
-        v.portadaCompacta = if (compacta) musica?.portada else null
-        v.onda = compacta && musica?.reproduciendo == true
+        v.portadaCompacta = when {
+            conMusica -> musica?.portada
+            conReloj -> iconoReloj()
+            else -> null
+        }
+        v.onda = conMusica
+        v.textoCompacto = if (conReloj) Reloj.texto() else null
+    }
+
+    // ---- Temporizador y cronómetro ----
+
+    /** Llega desde el reloj cuando inicia, se pausa, se detiene o termina el tiempo. */
+    fun relojCambio(termino: Boolean) {
+        programarTick()
+        if (!Ajustes.islaActiva(prefs) || pausada || !Ajustes.relojActivo(prefs)) return
+        if (termino) {
+            mostrarReloj()
+            return
+        }
+        if (estado == Estado.EXPANDIDA) {
+            // Si mostraba el reloj se actualiza; si era otra cosa, se refleja al colapsar.
+            if (mostrandoReloj) {
+                if (Reloj.activo) {
+                    refrescarReloj()
+                    reiniciarTemporizador()
+                } else {
+                    colapsar()
+                }
+            }
+        } else {
+            irABase()
+        }
+    }
+
+    private fun contenidoReloj(): ContenidoIsla {
+        val cronometro = Reloj.tipo == Reloj.Tipo.CRONOMETRO
+        val fin = Reloj.terminado
+        return ContenidoIsla(
+            icono = iconoReloj(),
+            iconoRedondo = false,
+            titulo = when {
+                fin -> "Tiempo terminado"
+                cronometro -> "Cronómetro"
+                else -> "Temporizador"
+            },
+            texto = if (fin) "Toca para silenciar"
+                    else Reloj.texto() + if (Reloj.pausado) " · en pausa" else "",
+            controles = if (fin) CONTROLES_NINGUNO else CONTROLES_RELOJ,
+            reproduciendo = !Reloj.pausado,
+        )
+    }
+
+    private fun mostrarReloj() {
+        if (!Reloj.activo) return
+        mostrarContenido(contenidoReloj(), esReloj = true)
+    }
+
+    private fun refrescarReloj() {
+        val c = contenidoReloj()
+        contenidoActual = c
+        vista?.contenido = c
+    }
+
+    /** Toque dentro de la isla con el reloj expandido: pausa, detener, o silenciar la alarma. */
+    private fun tocarReloj(x: Float) {
+        if (Reloj.terminado) {
+            Reloj.detener(context)
+            return
+        }
+        when (vista?.botonEn(x) ?: -1) {
+            1 -> Reloj.pausaReanudar(context)
+            2 -> Reloj.detener(context)
+            else -> {}
+        }
     }
 
     // ---- Ventana ----
@@ -404,6 +515,7 @@ class IslaController(private val context: Context) {
         vista = null
         estado = Estado.OCULTA
         mostrandoMusica = false
+        mostrandoReloj = false
     }
 
     private fun ponerBaseDirecto(base: Estado) {
@@ -430,6 +542,7 @@ class IslaController(private val context: Context) {
         animador?.cancel()
         animador = null
         mostrandoMusica = false
+        mostrandoReloj = false
     }
 
     // ---- Animación ----

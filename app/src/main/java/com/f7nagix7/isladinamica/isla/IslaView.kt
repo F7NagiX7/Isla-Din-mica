@@ -92,6 +92,10 @@ class IslaView(context: Context) : View(context) {
     var onda: Boolean = false
         set(v) { field = v; invalidate() }
 
+    /** Si no es null, en vez de la onda se dibuja este texto (tiempo del reloj). */
+    var textoCompacto: String? = null
+        set(v) { field = v; invalidate() }
+
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
@@ -132,6 +136,14 @@ class IslaView(context: Context) : View(context) {
             canvas.restore()
         }
 
+        val tiempo = textoCompacto
+        if (tiempo != null) {
+            val y = h / 2f - (pincelTitulo.descent() + pincelTitulo.ascent()) / 2f
+            canvas.drawText(tiempo, w - dp(12f) - pincelTitulo.measureText(tiempo), y, pincelTitulo)
+            if (capa >= 0) canvas.restoreToCount(capa)
+            return
+        }
+
         // Onda: 4 barras que suben y bajan (se redibuja ~20 veces por segundo, solo si suena)
         val barras = 4
         val ancho = dp(3f)
@@ -155,10 +167,12 @@ class IslaView(context: Context) : View(context) {
 
     /** Qué botón de música hay en esa posición x: 0 anterior, 1 pausa/play, 2 siguiente, -1 ninguno. */
     fun botonEn(x: Float): Int {
-        if (contenido?.controlesMusica != true) return -1
+        val tipo = contenido?.controles ?: CONTROLES_NINGUNO
+        if (tipo == CONTROLES_NINGUNO) return -1
         val celda = anchoCelda()
         val der = width - dp(10f)
         for (i in 0..2) {
+            if (tipo == CONTROLES_RELOJ && i == 0) continue
             val ini = der - celda * (3 - i)
             if (x >= ini && x < ini + celda) return i
         }
@@ -171,7 +185,8 @@ class IslaView(context: Context) : View(context) {
         val pad = dp(12f)
         val tamIcono = minOf(h - pad * 2, dp(44f))
         val xTexto = pad + tamIcono + dp(12f)
-        val reservaControles = if (c.controlesMusica) anchoCelda() * 3 + dp(4f) else 0f
+        val celdas = when (c.controles) { CONTROLES_MUSICA -> 3; CONTROLES_RELOJ -> 2; else -> 0 }
+        val reservaControles = if (celdas > 0) anchoCelda() * celdas + dp(4f) else 0f
         val anchoTexto = w - xTexto - pad * 1.5f - reservaControles
         if (anchoTexto <= 0) return
 
@@ -188,7 +203,7 @@ class IslaView(context: Context) : View(context) {
             circulo.reset()
             if (c.iconoRedondo) {
                 circulo.addCircle(l + s / 2f, t + s / 2f, s / 2f, Path.Direction.CW)
-            } else if (c.controlesMusica) {
+            } else if (c.controles == CONTROLES_MUSICA) {
                 rect.set(l.toFloat(), t.toFloat(), (l + s).toFloat(), (t + s).toFloat())
                 circulo.addRoundRect(rect, dp(8f), dp(8f), Path.Direction.CW)
             }
@@ -218,27 +233,30 @@ class IslaView(context: Context) : View(context) {
             )
         }
 
-        if (c.controlesMusica) dibujarControles(canvas, c.reproduciendo)
+        if (c.controles != CONTROLES_NINGUNO) dibujarControles(canvas, c.controles, c.reproduciendo)
 
         if (capa >= 0) canvas.restoreToCount(capa)
     }
 
-    /** Anterior, pausa/play y siguiente, dibujados con formas simples. */
-    private fun dibujarControles(canvas: Canvas, reproduciendo: Boolean) {
+    /** Botones dibujados con formas simples: música (3) o reloj (pausa y detener). */
+    private fun dibujarControles(canvas: Canvas, tipo: Int, reproduciendo: Boolean) {
         val celda = anchoCelda()
         val der = width - dp(10f)
         val cy = height / 2f
         val s = dp(8.5f)
 
-        // Anterior
-        var cx = der - celda * 2.5f
-        ruta.reset()
-        ruta.moveTo(cx + s * 0.7f, cy - s)
-        ruta.lineTo(cx - s * 0.5f, cy)
-        ruta.lineTo(cx + s * 0.7f, cy + s)
-        ruta.close()
-        canvas.drawPath(ruta, pincelIcono)
-        canvas.drawRect(cx - s * 0.95f, cy - s, cx - s * 0.6f, cy + s, pincelIcono)
+        var cx: Float
+        if (tipo == CONTROLES_MUSICA) {
+            // Anterior
+            cx = der - celda * 2.5f
+            ruta.reset()
+            ruta.moveTo(cx + s * 0.7f, cy - s)
+            ruta.lineTo(cx - s * 0.5f, cy)
+            ruta.lineTo(cx + s * 0.7f, cy + s)
+            ruta.close()
+            canvas.drawPath(ruta, pincelIcono)
+            canvas.drawRect(cx - s * 0.95f, cy - s, cx - s * 0.6f, cy + s, pincelIcono)
+        }
 
         // Pausa / play
         cx = der - celda * 1.5f
@@ -254,14 +272,21 @@ class IslaView(context: Context) : View(context) {
             canvas.drawPath(ruta, pincelIcono)
         }
 
-        // Siguiente
         cx = der - celda * 0.5f
-        ruta.reset()
-        ruta.moveTo(cx - s * 0.7f, cy - s)
-        ruta.lineTo(cx + s * 0.5f, cy)
-        ruta.lineTo(cx - s * 0.7f, cy + s)
-        ruta.close()
-        canvas.drawPath(ruta, pincelIcono)
-        canvas.drawRect(cx + s * 0.6f, cy - s, cx + s * 0.95f, cy + s, pincelIcono)
+        if (tipo == CONTROLES_MUSICA) {
+            // Siguiente
+            ruta.reset()
+            ruta.moveTo(cx - s * 0.7f, cy - s)
+            ruta.lineTo(cx + s * 0.5f, cy)
+            ruta.lineTo(cx - s * 0.7f, cy + s)
+            ruta.close()
+            canvas.drawPath(ruta, pincelIcono)
+            canvas.drawRect(cx + s * 0.6f, cy - s, cx + s * 0.95f, cy + s, pincelIcono)
+        } else {
+            // Detener (una X)
+            val k = s * 0.7f
+            canvas.drawLine(cx - k, cy - k, cx + k, cy + k, pincelOnda)
+            canvas.drawLine(cx - k, cy + k, cx + k, cy - k, pincelOnda)
+        }
     }
 }

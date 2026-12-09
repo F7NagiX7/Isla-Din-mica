@@ -2,10 +2,15 @@ package com.f7nagix7.isladinamica.isla
 
 import android.graphics.drawable.Drawable
 
+/** Qué botones dibuja la isla expandida a la derecha. */
+const val CONTROLES_NINGUNO = 0
+const val CONTROLES_MUSICA = 1   // anterior, pausa/play, siguiente
+const val CONTROLES_RELOJ = 2    // pausa/reanudar, detener
+
 /**
  * Lo que la isla muestra al expandirse.
  * @param iconoRedondo true para fotos (contacto) que se recortan en círculo.
- * @param controlesMusica true para dibujar anterior / pausa / siguiente a la derecha.
+ * @param controles uno de CONTROLES_*: los botones que se dibujan a la derecha.
  */
 class ContenidoIsla(
     val icono: Drawable?,
@@ -13,7 +18,8 @@ class ContenidoIsla(
     val titulo: String,
     val texto: String,
     val alTocar: (() -> Unit)? = null,
-    val controlesMusica: Boolean = false,
+    val controles: Int = CONTROLES_NINGUNO,
+    /** Para música y reloj: true = el botón del centro muestra «pausa». */
     val reproduciendo: Boolean = false,
 )
 
@@ -55,6 +61,11 @@ object IslaHub {
     /** Quita la isla real mientras el editor visual dibuja la suya. */
     fun pausar(activa: Boolean) {
         controlador?.pausada = activa
+    }
+
+    /** El temporizador o cronómetro cambió (inició, pausó, se detuvo) o terminó. */
+    fun relojCambio(termino: Boolean) {
+        controlador?.relojCambio(termino)
     }
 
     fun actualizarMusica(datos: DatosMusica?, cambioPista: Boolean, empezoAReproducir: Boolean) {

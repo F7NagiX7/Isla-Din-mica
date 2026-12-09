@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fondo"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginStart="-12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnVolver"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Volver"
+                android:gravity="center"
+                android:text="←"
+                android:textColor="@color/texto"
+                android:textSize="24sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="Temporizador y cronómetro"
+                android:textColor="@color/texto"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Estado actual -->
+        <LinearLayout style="@style/Tarjeta">
+
+            <TextView
+                style="@style/TituloTarjeta"
+                android:text="Ahora" />
+
+            <TextView
+                android:id="@+id/txtAhora"
+                style="@style/TextoSec"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/texto"
+                android:textSize="22sp" />
+
+            <LinearLayout
+                android:id="@+id/filaAcciones"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnPausa"
+                    style="@style/BotonSec"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="Pausar" />
+
+                <Button
+                    android:id="@+id/btnDetener"
+                    style="@style/BotonSec"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="Detener" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Temporizador -->
+        <LinearLayout style="@style/Tarjeta">
+
+            <TextView
+                style="@style/TituloTarjeta"
+                android:text="Temporizador" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:descendantFocusability="blocksDescendants"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <NumberPicker
+                    android:id="@+id/npMin"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="22dp"
+                    android:text="min"
+                    android:textColor="@color/texto_sec"
+                    android:textSize="14sp" />
+
+                <NumberPicker
+                    android:id="@+id/npSeg"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="6dp"
+                    android:text="seg"
+                    android:textColor="@color/texto_sec"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/p1"
+                    style="@style/BotonSec"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:text="1 min" />
+
+                <Button
+                    android:id="@+id/p5"
+                    style="@style/BotonSec"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="5 min" />
+
+                <Button
+                    android:id="@+id/p10"
+                    style="@style/BotonSec"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="10 min" />
+
+                <Button
+                    android:id="@+id/p30"
+                    style="@style/BotonSec"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="30 min" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnIniciarTemp"
+                style="@style/BotonPrincipal"
+                android:text="Iniciar temporizador" />
+        </LinearLayout>
+
+        <!-- Cronómetro -->
+        <LinearLayout style="@style/Tarjeta">
+
+            <TextView
+                style="@style/TituloTarjeta"
+                android:text="Cronómetro" />
+
+            <TextView
+                style="@style/TextoSec"
+                android:text="Cuenta el tiempo hacia arriba. Puedes pausarlo y detenerlo desde la isla." />
+
+            <Button
+                android:id="@+id/btnIniciarCrono"
+                style="@style/BotonPrincipal"
+                android:text="Iniciar cronómetro" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
