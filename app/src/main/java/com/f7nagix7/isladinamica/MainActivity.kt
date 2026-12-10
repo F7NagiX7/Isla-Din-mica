@@ -101,6 +101,9 @@ class MainActivity : Activity() {
             "Aviso al empezar, a la mitad y al terminar",
             Ajustes.DESCARGAS_ACTIVAS, Ajustes.descargasActivas(prefs)
         )
+        findViewById<Button>(R.id.btnProbarIsla).setOnClickListener {
+            startActivity(Intent(this, ProbarActivity::class.java))
+        }
         findViewById<Button>(R.id.btnHistorial).setOnClickListener {
             startActivity(Intent(this, HistorialActivity::class.java))
         }

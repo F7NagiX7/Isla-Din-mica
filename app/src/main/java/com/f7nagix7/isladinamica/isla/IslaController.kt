@@ -90,6 +90,12 @@ class IslaController(private val context: Context) {
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             when {
+                estado == Estado.EXPANDIDA && !contenidoActual?.botones.isNullOrEmpty() -> {
+                    val b = vista?.botonEn(e.x, e.y) ?: -1
+                    val c = contenidoActual
+                    if (b >= 0) c?.botones?.getOrNull(b)?.accion?.invoke() else c?.alTocar?.invoke()
+                    colapsar()
+                }
                 estado == Estado.EXPANDIDA && contenidoActual?.alBoton != null ->
                     contenidoActual?.alBoton?.invoke(vista?.botonEn(e.x, e.y) ?: -1)
                 estado == Estado.EXPANDIDA && mostrandoMusica -> tocarMusica(e.x, e.y)
@@ -193,8 +199,9 @@ class IslaController(private val context: Context) {
 
     private fun anchoBase(base: Estado) = if (base == Estado.COMPACTA) anchoCompacta() else anchoReposo()
 
-    private fun anchoExpandida(): Int {
+    private fun anchoExpandida(c: ContenidoIsla? = null): Int {
         val pantalla = context.resources.displayMetrics.widthPixels
+        if (c?.capsula == true) return anchoCompacta()
         return minOf(pantalla - dp(20), dp(420))
     }
 
@@ -203,9 +210,11 @@ class IslaController(private val context: Context) {
         val cam = altoReposo()
         return when {
             c == null -> dp(72)
+            c.capsula -> cam
+            c.nav -> maxOf(dp(44), cam + dp(8))
             c.controles == CONTROLES_MUSICA && c.musica != null -> cam / 2 + dp(162)
-            c.controles == CONTROLES_LLAMADA -> cam / 2 + dp(76)
-            c.app != null -> cam + dp(74)
+            c.controles == CONTROLES_LLAMADA -> maxOf(dp(60), cam + dp(14))
+            c.app != null -> if (c.botones.isNotEmpty()) dp(102) else dp(88)
             else -> dp(72)
         }
     }
@@ -310,7 +319,7 @@ class IslaController(private val context: Context) {
         contenidoActual = c
         estado = Estado.EXPANDIDA
         animarA(
-            anchoExpandida(), altoExpandida(c), contenidoFinal = 1f, alfaFinal = 1f,
+            anchoExpandida(c), altoExpandida(c), contenidoFinal = 1f, alfaFinal = 1f,
             duracion = Ajustes.duracion(prefs, 420), rebote = Ajustes.rebote(prefs)
         )
         if (!c.persistente) handler.postDelayed(colapsarTarea, tiempoExpandida())
@@ -452,6 +461,7 @@ class IslaController(private val context: Context) {
     }
 
     private fun tiempoExpandida(): Long = when {
+        (contenidoActual?.duracionMs ?: 0L) > 0L -> contenidoActual!!.duracionMs
         mostrandoReloj && Reloj.terminado -> 20_000L
         mostrandoMusica || mostrandoReloj -> maxOf(Ajustes.duracionNotifMs(prefs), 6000L)
         else -> Ajustes.duracionNotifMs(prefs)
@@ -465,7 +475,7 @@ class IslaController(private val context: Context) {
 
     private fun iconoReloj() = context.getDrawable(
         if (Reloj.tipo == Reloj.Tipo.CRONOMETRO) R.drawable.ic_cronometro else R.drawable.ic_temporizador
-    )
+    )?.mutate()?.also { it.setTint(COLOR_NARANJA) }
 
     private fun actualizarCompacto(v: IslaView, compacta: Boolean) {
         val conMusica = compacta && hayMusicaSonando()
@@ -478,6 +488,7 @@ class IslaController(private val context: Context) {
         }
         v.onda = conMusica
         v.textoCompacto = if (conReloj) Reloj.texto() else null
+        v.acentoCompacto = if (conReloj) COLOR_NARANJA else 0
     }
 
     // ---- Temporizador y cronómetro ----
@@ -643,3 +654,7 @@ class IslaController(private val context: Context) {
         }
     }
 }
+
+const val COLOR_NARANJA = 0xFFFF9F0A.toInt()
+const val COLOR_ROJO = 0xFFFF3B30.toInt()
+const val COLOR_VERDE = 0xFF34C759.toInt()

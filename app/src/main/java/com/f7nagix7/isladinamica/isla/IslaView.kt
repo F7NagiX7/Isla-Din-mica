@@ -2,6 +2,9 @@ package com.f7nagix7.isladinamica.isla
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import com.f7nagix7.isladinamica.R
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
@@ -64,6 +67,14 @@ class IslaView(context: Context) : View(context) {
     private val ptNotif = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private var layoutNotif: StaticLayout? = null
     private var nombreCorto: CharSequence = ""
+    private var regionesBotones: List<Pair<Float, Float>> = emptyList()
+    private val icLlamada = context.getDrawable(R.drawable.ic_llamada)?.mutate()?.also { it.setTint(Color.WHITE) }
+    private val icCampana = context.getDrawable(R.drawable.ic_campana)?.mutate()
+    private val icFlecha = context.getDrawable(R.drawable.ic_flecha_giro)?.mutate()
+    private val pincelAvatar = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(0f, 0f, dp(38f), dp(38f), 0xFFFF9F7A.toInt(), 0xFFE0529C.toInt(), Shader.TileMode.CLAMP)
+    }
+    private val pincelColor = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private fun usar(tam: Float, negrita: Boolean, gris: Boolean): TextPaint {
         pt.textSize = sp(tam)
@@ -136,6 +147,10 @@ class IslaView(context: Context) : View(context) {
     var textoCompacto: String? = null
         set(v) { field = v; invalidate() }
 
+    /** Color del tiempo en la isla compacta del reloj (0 = normal). */
+    var acentoCompacto: Int = 0
+        set(v) { field = v; invalidate() }
+
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
@@ -179,7 +194,8 @@ class IslaView(context: Context) : View(context) {
         val tiempo = textoCompacto
         if (tiempo != null) {
             val y = h / 2f - (pincelTitulo.descent() + pincelTitulo.ascent()) / 2f
-            canvas.drawText(tiempo, w - dp(12f) - pincelTitulo.measureText(tiempo), y, pincelTitulo)
+            val pc = if (acentoCompacto != 0) TextPaint(pincelTitulo).apply { color = acentoCompacto } else pincelTitulo
+            canvas.drawText(tiempo, w - dp(12f) - pc.measureText(tiempo), y, pc)
             if (capa >= 0) canvas.restoreToCount(capa)
             return
         }
@@ -207,6 +223,13 @@ class IslaView(context: Context) : View(context) {
 
     /** Qué botón de música hay en esa posición x: 0 anterior, 1 pausa/play, 2 siguiente, -1 ninguno. */
     fun botonEn(x: Float, y: Float = -1f): Int {
+        if (contenido?.botones?.isNotEmpty() == true) {
+            if (y < height - dp(30f)) return -1
+            for (i in regionesBotones.indices) {
+                if (x >= regionesBotones[i].first - dp(8f) && x <= regionesBotones[i].second + dp(8f)) return i
+            }
+            return -1
+        }
         val tipo = contenido?.controles ?: CONTROLES_NINGUNO
         if (tipo == CONTROLES_NINGUNO) return -1
         if (tipo == CONTROLES_MUSICA && contenido?.musica != null) {
@@ -222,9 +245,9 @@ class IslaView(context: Context) : View(context) {
             }
         }
         if (tipo == CONTROLES_LLAMADA) {
-            val r = dp(28f)
-            val c2 = width - dp(18f) - dp(22f)
-            val c1 = c2 - dp(56f)
+            val r = dp(24f)
+            val c2 = width - dp(32f)
+            val c1 = c2 - dp(46f)
             return when {
                 abs(x - c2) < r -> 2
                 contenido?.reproduciendo == true && abs(x - c1) < r -> 1
@@ -246,12 +269,15 @@ class IslaView(context: Context) : View(context) {
     private fun dibujarContenido(canvas: Canvas, c: ContenidoIsla, alfa: Int) {
         val d = c.musica
         val nuevo = (c.controles == CONTROLES_MUSICA && d != null) ||
-            c.controles == CONTROLES_LLAMADA || (c.app != null && c.controles == CONTROLES_NINGUNO)
+            c.controles == CONTROLES_LLAMADA || c.capsula || c.nav ||
+            (c.app != null && c.controles == CONTROLES_NINGUNO)
         if (nuevo) {
             val capa = if (alfa < 255) canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), alfa) else -1
             when {
                 c.controles == CONTROLES_MUSICA && d != null -> dibujarMusica(canvas, c, d)
                 c.controles == CONTROLES_LLAMADA -> dibujarLlamada(canvas, c)
+                c.capsula -> dibujarCapsula(canvas, c)
+                c.nav -> dibujarNavegacion(canvas, c)
                 else -> dibujarNotificacion(canvas, c)
             }
             if (capa >= 0) canvas.restoreToCount(capa)
@@ -475,10 +501,56 @@ class IslaView(context: Context) : View(context) {
         if (d.reproduciendo) postInvalidateDelayed(100)
     }
 
-    // ---- Notificación: fila superior (app y hora) y debajo icono, título y mensaje ----
+    private fun icono(canvas: Canvas, d: Drawable?, cx: Float, cy: Float, lado: Float, tinte: Int = 0) {
+        d ?: return
+        if (tinte != 0) d.setTint(tinte)
+        d.setBounds((cx - lado / 2f).toInt(), (cy - lado / 2f).toInt(), (cx + lado / 2f).toInt(), (cy + lado / 2f).toInt())
+        d.draw(canvas)
+    }
+
+    // ---- Cápsula de aviso: icono a la izquierda, texto a la derecha, del mismo color ----
+
+    private fun dibujarCapsula(canvas: Canvas, c: ContenidoIsla) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val ac = if (c.acento != 0) c.acento else pincelTitulo.color
+        c.icono?.let { icono(canvas, it, dp(14f) + h * 0.25f, h / 2f, h * 0.5f, ac) }
+        val p = usar(15f, true, false)
+        p.color = ac
+        val t = TextUtils.ellipsize(c.titulo, p, w / 2f - dp(20f), TextUtils.TruncateAt.END)
+        canvas.drawText(t, 0, t.length, w - dp(18f) - p.measureText(t.toString()), lineaBase(h / 2f, p), p)
+    }
+
+    // ---- Navegación: flecha y distancia a la izquierda, indicación y llegada a la derecha ----
+
+    private fun dibujarNavegacion(canvas: Canvas, c: ContenidoIsla) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val cy = h / 2f
+        val verde = COLOR_VERDE
+        icono(canvas, icFlecha, dp(16f) + dp(11f), cy, dp(24f), verde)
+        var p = usar(18f, true, false)
+        val xD = dp(16f) + dp(24f) + dp(8f)
+        canvas.drawText(c.titulo, xD, lineaBase(cy, p), p)
+        val anchoD = p.measureText(c.titulo)
+        val maxR = w - xD - anchoD - dp(16f) - dp(16f)
+        p = usar(12f, false, false)
+        val ind = TextUtils.ellipsize(c.texto, p, maxR, TextUtils.TruncateAt.END)
+        val sub = c.texto2
+        val y1 = if (sub != null) cy - dp(8f) else cy
+        canvas.drawText(ind, 0, ind.length, w - dp(16f) - p.measureText(ind.toString()), lineaBase(y1, p), p)
+        if (sub != null) {
+            p = usar(12f, true, false)
+            p.color = verde
+            canvas.drawText(sub, w - dp(16f) - p.measureText(sub), lineaBase(cy + dp(8f), p), p)
+        }
+    }
+
+    // ---- Notificación: fila superior (app, hora y campana), mensaje y botones de texto ----
 
     private fun dibujarNotificacion(canvas: Canvas, c: ContenidoIsla) {
         val w = width.toFloat()
+        val h = height.toFloat()
         val cam = altoCamara
         val padH = dp(18f)
         val cyH = cam / 2f
@@ -487,93 +559,128 @@ class IslaView(context: Context) : View(context) {
             portada(canvas, it, padH, cyH - dp(7.5f), dp(15f), dp(4f))
             xN = padH + dp(21f)
         }
-        val xT = dp(16f) + dp(40f) + dp(12f)
-        val anchoT = w - xT - dp(16f)
+        val x0 = dp(12f)
+        val lado = dp(32f)
+        val xT = x0 + lado + dp(10f)
+        val conBotones = c.botones.isNotEmpty()
+        val reserva = if (c.contador > 1) dp(52f) else 0f
+        val anchoT = w - xT - dp(16f) - reserva
         if (anchoCache != width) {
             anchoCache = width
             nombreCorto = TextUtils.ellipsize(c.app ?: "", usar(12f, false, true), w / 2f - xN - dp(26f), TextUtils.TruncateAt.END)
             tituloCorto = TextUtils.ellipsize(c.titulo, usar(15f, true, false), anchoT, TextUtils.TruncateAt.END)
             ptNotif.textSize = sp(14f)
-            ptNotif.color = pincelTexto.color
+            ptNotif.color = pincelTitulo.color
             layoutNotif = if (c.texto.isEmpty() || anchoT < dp(20f)) null else
                 StaticLayout.Builder.obtain(c.texto, 0, c.texto.length, ptNotif, anchoT.toInt())
-                    .setMaxLines(2).setEllipsize(TextUtils.TruncateAt.END)
+                    .setMaxLines(if (conBotones) 1 else 2).setEllipsize(TextUtils.TruncateAt.END)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
         }
+        // Fila superior
         var p = usar(12f, false, true)
         canvas.drawText(nombreCorto, 0, nombreCorto.length, xN, lineaBase(cyH, p), p)
         val hora = c.hora ?: ""
-        canvas.drawText(hora, w - padH - p.measureText(hora), lineaBase(cyH, p), p)
+        val xCampana = w - padH - dp(12f)
+        icono(canvas, icCampana, xCampana + dp(6f), cyH, dp(12f), pincelTexto.color)
+        canvas.drawText(hora, w - padH - dp(16f) - p.measureText(hora), lineaBase(cyH, p), p)
 
-        val y0 = cam + dp(4f)
-        val lado = dp(40f)
-        val x0 = dp(16f)
-        c.icono?.let {
-            portada(canvas, it, x0, y0, lado, if (c.iconoRedondo) lado / 2f else dp(10f))
-        }
+        // Cuerpo: avatar, nombre y mensaje
+        val y0 = dp(29f)
+        c.icono?.let { portada(canvas, it, x0, y0, lado, if (c.iconoRedondo) lado / 2f else dp(9f)) }
         p = usar(15f, true, false)
-        canvas.drawText(tituloCorto, 0, tituloCorto.length, xT, y0 + dp(15f), p)
+        canvas.drawText(tituloCorto, 0, tituloCorto.length, xT, lineaBase(y0 + dp(8f), p), p)
         layoutNotif?.let {
             canvas.save()
-            canvas.translate(xT, y0 + dp(21f))
+            canvas.translate(xT, y0 + dp(17f))
             it.draw(canvas)
             canvas.restore()
         }
+        // Contador de mensajes agrupados
+        if (c.contador > 1) {
+            val bw = dp(44f)
+            val bh = dp(24f)
+            val bx = w - dp(14f) - bw
+            val by = y0 + dp(8f) - bh / 2f
+            pistaP.color = (pincelTexto.color and 0x00FFFFFF) or 0x40000000
+            rect.set(bx, by, bx + bw, by + bh)
+            canvas.drawRoundRect(rect, bh / 2f, bh / 2f, pistaP)
+            p = usar(13f, true, false)
+            val n = c.contador.toString()
+            canvas.drawText(n, bx + dp(11f), lineaBase(by + bh / 2f, p), p)
+            val cx = bx + bw - dp(14f)
+            val cy = by + bh / 2f
+            canvas.drawLine(cx - dp(3.5f), cy - dp(1.5f), cx, cy + dp(2f), pincelOnda.also { it.strokeWidth = dp(1.8f) })
+            canvas.drawLine(cx, cy + dp(2f), cx + dp(3.5f), cy - dp(1.5f), pincelOnda)
+            pincelOnda.strokeWidth = dp(3f)
+        }
+        // Botones de texto
+        if (conBotones) {
+            p = usar(14f, true, false)
+            val cyB = h - dp(14f)
+            var x = dp(24f)
+            val regiones = ArrayList<Pair<Float, Float>>()
+            for (b in c.botones) {
+                val ancho = p.measureText(b.texto)
+                canvas.drawText(b.texto, x, lineaBase(cyB, p), p)
+                regiones.add(x to x + ancho)
+                x += ancho + dp(22f)
+            }
+            regionesBotones = regiones
+        }
     }
 
-    // ---- Llamada: avatar, nombre, estado y botones redondos ----
+    // ---- Llamada: avatar, estado y nombre, botones redondos rojo (colgar) y verde (contestar) ----
 
     private fun dibujarLlamada(canvas: Canvas, c: ContenidoIsla) {
         val w = width.toFloat()
-        val pad = dp(18f)
-        val top = altoCamara / 2f + dp(11.5f)
-        val av = dp(48f)
-        pistaP.color = (pincelTexto.color and 0x00FFFFFF) or 0x33000000
-        if (c.iconoRedondo) {
-            c.icono?.let {
-                it.setBounds(pad.toInt(), top.toInt(), (pad + av).toInt(), (top + av).toInt())
-                canvas.save()
-                circulo.reset()
-                circulo.addCircle(pad + av / 2f, top + av / 2f, av / 2f, Path.Direction.CW)
-                canvas.clipPath(circulo)
-                it.draw(canvas)
-                canvas.restore()
-            }
+        val h = height.toFloat()
+        val cy = h / 2f
+        val pad = dp(14f)
+        val av = dp(38f)
+        val ax = pad
+        val ay = cy - av / 2f
+        val fotoC = c.icono
+        if (fotoC != null && c.iconoRedondo) {
+            val it = fotoC
+            it.setBounds(ax.toInt(), ay.toInt(), (ax + av).toInt(), (ay + av).toInt())
+            canvas.save()
+            circulo.reset()
+            circulo.addCircle(ax + av / 2f, cy, av / 2f, Path.Direction.CW)
+            canvas.clipPath(circulo)
+            it.draw(canvas)
+            canvas.restore()
         } else {
-            canvas.drawCircle(pad + av / 2f, top + av / 2f, av / 2f, pistaP)
-            c.icono?.let {
-                val m = dp(12f).toInt()
-                it.setBounds(pad.toInt() + m, top.toInt() + m, (pad + av).toInt() - m, (top + av).toInt() - m)
-                it.draw(canvas)
-            }
+            canvas.save()
+            canvas.translate(ax, ay)
+            canvas.drawCircle(av / 2f, av / 2f, av / 2f, pincelAvatar)
+            canvas.restore()
+            val inicial = c.titulo.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
+            val p0 = usar(18f, true, false)
+            p0.color = Color.WHITE
+            canvas.drawText(inicial, ax + av / 2f - p0.measureText(inicial) / 2f, lineaBase(cy, p0), p0)
         }
         val sonando = c.reproduciendo
-        val xT = pad + av + dp(12f)
-        val ancho = w - xT - pad - (if (sonando) dp(112f) else dp(56f))
+        val xT = ax + av + dp(12f)
+        val ancho = w - xT - dp(14f) - (if (sonando) dp(46f * 2f) else dp(46f)) - dp(6f)
         var p = usar(12f, false, true)
-        canvas.drawText(c.texto, xT, top + dp(14f), p)
-        p = usar(18f, true, false)
+        canvas.drawText(c.texto, xT, lineaBase(cy - dp(9f), p), p)
+        p = usar(17f, true, false)
         val nombre = TextUtils.ellipsize(c.titulo, p, ancho, TextUtils.TruncateAt.END)
-        canvas.drawText(nombre, 0, nombre.length, xT, top + dp(38f), p)
+        canvas.drawText(nombre, 0, nombre.length, xT, lineaBase(cy + dp(9f), p), p)
 
-        val r = dp(22f)
-        val cy = top + av / 2f
-        val c2 = w - pad - r
-        val c1 = c2 - dp(56f)
-        val k = dp(7f)
-        val fondoOscuro = pincelFondo.color or 0xFF000000.toInt()
+        val r = dp(18f)
+        val c2 = w - dp(32f)
+        val c1 = c2 - dp(46f)
+        pincelColor.color = COLOR_ROJO
+        canvas.drawCircle(if (sonando) c1 else c2, cy, r, pincelColor)
+        canvas.save()
+        canvas.rotate(135f, if (sonando) c1 else c2, cy)
+        icono(canvas, icLlamada, if (sonando) c1 else c2, cy, dp(18f))
+        canvas.restore()
         if (sonando) {
-            canvas.drawCircle(c1, cy, r, pistaP)
-            canvas.drawLine(c1 - k, cy - k, c1 + k, cy + k, pincelOnda)
-            canvas.drawLine(c1 - k, cy + k, c1 + k, cy - k, pincelOnda)
-            canvas.drawCircle(c2, cy, r, pincelIcono)
-            val trazo = Paint(pincelOnda).apply { color = fondoOscuro }
-            canvas.drawLine(c2 - k, cy, c2 - k * 0.25f, cy + k * 0.8f, trazo)
-            canvas.drawLine(c2 - k * 0.25f, cy + k * 0.8f, c2 + k, cy - k * 0.8f, trazo)
-        } else {
-            canvas.drawCircle(c2, cy, r, pistaP)
-            canvas.drawLine(c2 - k, cy - k, c2 + k, cy + k, pincelOnda)
-            canvas.drawLine(c2 - k, cy + k, c2 + k, cy - k, pincelOnda)
+            pincelColor.color = COLOR_VERDE
+            canvas.drawCircle(c2, cy, r, pincelColor)
+            icono(canvas, icLlamada, c2, cy, dp(18f))
         }
     }
 }

@@ -18,6 +18,9 @@ import android.os.PowerManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.f7nagix7.isladinamica.isla.COLOR_NARANJA
+import com.f7nagix7.isladinamica.isla.COLOR_ROJO
+import com.f7nagix7.isladinamica.isla.COLOR_VERDE
 import com.f7nagix7.isladinamica.isla.ContenidoIsla
 import com.f7nagix7.isladinamica.isla.IslaHub
 
@@ -60,8 +63,8 @@ class EventosSistema(private val ctx: Context) {
             if (!enabled || !Ajustes.eventoSis(prefs, "ev_linterna")) return
             IslaHub.mostrar(
                 ContenidoIsla(
-                    icono = ctx.getDrawable(R.drawable.ic_linterna), iconoRedondo = false,
-                    titulo = "Linterna", texto = "Toca para apagar",
+                    icono = ctx.getDrawable(R.drawable.ic_linterna)?.mutate(), iconoRedondo = false,
+                    titulo = "Linterna", texto = "", capsula = true, acento = COLOR_NARANJA, duracionMs = 3000L,
                     alTocar = {
                         runCatching {
                             ctx.getSystemService(CameraManager::class.java).setTorchMode(cameraId, false)
@@ -72,10 +75,14 @@ class EventosSistema(private val ctx: Context) {
         }
     }
 
-    private fun aviso(clave: String, icono: Int, titulo: String, texto: String) {
+    /** Cápsula de aviso: icono y texto del mismo color, como la isla del iPhone. */
+    private fun capsula(clave: String, icono: Int, texto: String, color: Int) {
         if (!Ajustes.eventoSis(prefs, clave)) return
         IslaHub.mostrar(
-            ContenidoIsla(ctx.getDrawable(icono), false, titulo, texto)
+            ContenidoIsla(
+                icono = ctx.getDrawable(icono)?.mutate(), iconoRedondo = false,
+                titulo = texto, texto = "", capsula = true, acento = color, duracionMs = 3000L,
+            )
         )
     }
 
@@ -86,16 +93,14 @@ class EventosSistema(private val ctx: Context) {
             when (i.action) {
                 Intent.ACTION_HEADSET_PLUG -> {
                     val on = i.getIntExtra("state", 0) == 1
-                    aviso("ev_auriculares", R.drawable.ic_auriculares, "Auriculares",
-                        if (on) "Conectados" else "Desconectados")
+                    capsula("ev_auriculares", R.drawable.ic_auriculares, if (on) "Conectados" else "Desconectados", if (on) COLOR_VERDE else COLOR_GRIS)
                 }
                 BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
                     val on = i.action == BluetoothDevice.ACTION_ACL_CONNECTED
                     @Suppress("DEPRECATION")
                     val d = i.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
                     val nombre = try { d?.name } catch (e: SecurityException) { null }
-                    aviso("ev_auriculares", R.drawable.ic_auriculares, nombre ?: "Bluetooth",
-                        if (on) "Conectado" else "Desconectado")
+                    capsula("ev_auriculares", R.drawable.ic_auriculares, (nombre ?: "Bluetooth"), if (on) COLOR_VERDE else COLOR_GRIS)
                 }
                 AudioManager.RINGER_MODE_CHANGED_ACTION -> {
                     val t = when (i.getIntExtra(AudioManager.EXTRA_RINGER_MODE, 2)) {
@@ -103,36 +108,36 @@ class EventosSistema(private val ctx: Context) {
                         AudioManager.RINGER_MODE_VIBRATE -> "Vibración"
                         else -> "Sonido"
                     }
-                    aviso("ev_sonido", R.drawable.ic_info, "Modo de sonido", t)
+                    val modo = i.getIntExtra(AudioManager.EXTRA_RINGER_MODE, 2)
+                    capsula("ev_sonido", if (modo == AudioManager.RINGER_MODE_NORMAL) R.drawable.ic_campana else R.drawable.ic_silencio, t,
+                        when (modo) { AudioManager.RINGER_MODE_SILENT -> COLOR_ROJO; AudioManager.RINGER_MODE_VIBRATE -> COLOR_NARANJA; else -> COLOR_VERDE })
                 }
                 Intent.ACTION_AIRPLANE_MODE_CHANGED -> {
                     val on = i.getBooleanExtra("state", false)
-                    aviso("ev_avion", R.drawable.ic_info, "Modo avión", if (on) "Activado" else "Desactivado")
+                    capsula("ev_avion", R.drawable.ic_info, if (on) "Modo avión" else "Avión apagado", if (on) COLOR_NARANJA else COLOR_GRIS)
                 }
                 WifiManager.WIFI_STATE_CHANGED_ACTION -> {
                     when (i.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1)) {
-                        WifiManager.WIFI_STATE_ENABLED -> aviso("ev_wifi", R.drawable.ic_info, "Wi-Fi", "Activado")
-                        WifiManager.WIFI_STATE_DISABLED -> aviso("ev_wifi", R.drawable.ic_info, "Wi-Fi", "Desactivado")
+                        WifiManager.WIFI_STATE_ENABLED -> capsula("ev_wifi", R.drawable.ic_info, "Wi-Fi", COLOR_AZUL)
+                        WifiManager.WIFI_STATE_DISABLED -> capsula("ev_wifi", R.drawable.ic_info, "Wi-Fi apagado", COLOR_GRIS)
                     }
                 }
                 "android.hardware.usb.action.USB_STATE" -> {
                     val on = i.getBooleanExtra("connected", false)
-                    aviso("ev_usb", R.drawable.ic_info, "USB", if (on) "Conectado" else "Desconectado")
+                    capsula("ev_usb", R.drawable.ic_info, if (on) "USB conectado" else "USB desconectado", if (on) COLOR_VERDE else COLOR_GRIS)
                 }
                 PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
                     val on = ctx.getSystemService(PowerManager::class.java).isPowerSaveMode
-                    aviso("ev_ahorro", R.drawable.ic_bateria_baja, "Ahorro de batería",
-                        if (on) "Activado" else "Desactivado")
+                    capsula("ev_ahorro", R.drawable.ic_bateria_baja, if (on) "Ahorro" else "Ahorro apagado", if (on) COLOR_NARANJA else COLOR_GRIS)
                 }
                 NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> {
                     val f = ctx.getSystemService(NotificationManager::class.java).currentInterruptionFilter
-                    aviso("ev_nomolestar", R.drawable.ic_info, "No molestar",
-                        if (f == NotificationManager.INTERRUPTION_FILTER_ALL) "Desactivado" else "Activado")
+                    capsula("ev_nomolestar", R.drawable.ic_silencio, if (f == NotificationManager.INTERRUPTION_FILTER_ALL) "Avisos activos" else "No molestar", if (f == NotificationManager.INTERRUPTION_FILTER_ALL) COLOR_GRIS else COLOR_AZUL)
                 }
                 AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> {
                     val a = ctx.getSystemService(AlarmManager::class.java).nextAlarmClock ?: return
                     val hora = SimpleDateFormat("EEE HH:mm", Locale("es")).format(Date(a.triggerTime))
-                    aviso("ev_alarma", R.drawable.ic_temporizador, "Próxima alarma", hora)
+                    capsula("ev_alarma", R.drawable.ic_alarma, hora, COLOR_AZUL)
                 }
             }
         }
@@ -205,10 +210,10 @@ class EventosSistema(private val ctx: Context) {
         val n = actual?.let { nivel(it) } ?: -1
         IslaHub.mostrar(
             ContenidoIsla(
-                icono = ctx.getDrawable(R.drawable.ic_rayo),
+                icono = ctx.getDrawable(R.drawable.ic_rayo)?.mutate(),
                 iconoRedondo = false,
-                titulo = "Cargando",
-                texto = if (n >= 0) "$n %" else "Cargador conectado",
+                titulo = if (n >= 0) "$n %" else "Cargando",
+                texto = "", capsula = true, acento = COLOR_VERDE, duracionMs = 3000L,
             )
         )
     }
@@ -242,15 +247,17 @@ class EventosSistema(private val ctx: Context) {
         }
         IslaHub.mostrar(
             ContenidoIsla(
-                icono = ctx.getDrawable(R.drawable.ic_bateria_baja),
+                icono = ctx.getDrawable(R.drawable.ic_bateria_baja)?.mutate(),
                 iconoRedondo = false,
-                titulo = aviso,
-                texto = "$n % restante",
+                titulo = "$n %",
+                texto = "", capsula = true, acento = COLOR_ROJO, duracionMs = 3500L,
             )
         )
     }
 
     companion object {
+        private const val COLOR_GRIS = 0xFFAAAAAA.toInt()
+        private const val COLOR_AZUL = 0xFF64A8FF.toInt()
         private const val UMBRAL_BAJO = 15
         private const val UMBRAL_CRITICO = 5
     }

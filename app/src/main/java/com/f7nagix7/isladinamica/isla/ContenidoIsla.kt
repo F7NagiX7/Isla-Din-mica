@@ -34,7 +34,22 @@ class ContenidoIsla(
     val hora: String? = null,
     /** Música: datos para dibujar la barra de progreso. */
     val musica: DatosMusica? = null,
+    /** Cápsula de aviso: icono a la izquierda y [titulo] a la derecha, ambos del color [acento]. */
+    val capsula: Boolean = false,
+    /** Color (ARGB) del icono y texto de cápsulas, navegación y reloj; 0 = el color normal. */
+    val acento: Int = 0,
+    /** Tarjeta de navegación: [titulo] es la distancia, [texto] la indicación y [texto2] la llegada. */
+    val nav: Boolean = false,
+    val texto2: String? = null,
+    /** Botones de texto bajo una notificación (Responder, Marcar como leído). */
+    val botones: List<BotonTexto> = emptyList(),
+    /** Mensajes agrupados (se muestra como «3 ⌄» si es mayor que 1). */
+    val contador: Int = 0,
+    /** Si es mayor que 0, tiempo en pantalla propio (ms) en vez del ajuste general. */
+    val duracionMs: Long = 0L,
 )
+
+class BotonTexto(val texto: String, val accion: () -> Unit)
 
 /** Estado actual de la música y las acciones para controlarla. */
 class DatosMusica(

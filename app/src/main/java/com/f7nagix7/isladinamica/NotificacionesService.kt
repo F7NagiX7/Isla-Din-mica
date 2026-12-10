@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.f7nagix7.isladinamica.isla.BotonTexto
 import com.f7nagix7.isladinamica.isla.ContenidoIsla
 import com.f7nagix7.isladinamica.isla.IslaHub
 
@@ -43,6 +44,7 @@ class NotificacionesService : NotificationListenerService() {
 
         val n = sbn.notification
         if (sbn.packageName in Ajustes.silenciadas(prefs)) return
+        if (n.category == "navigation") { navegacion(sbn, n); return }
         if (progresoDescarga(sbn, n, prefs)) return
         if (!esMostrable(sbn, n, mapa)) return
 
@@ -77,6 +79,25 @@ class NotificacionesService : NotificationListenerService() {
         val foto = runCatching { n.getLargeIcon()?.loadDrawable(this) }.getOrNull()
         val icono = foto ?: runCatching { packageManager.getApplicationIcon(sbn.packageName) }.getOrNull()
 
+        // Botones: responder (si la notificación tiene respuesta rápida) y marcar como leído
+        val acciones = n.actions ?: emptyArray()
+        val respuesta = acciones.firstOrNull { !it.remoteInputs.isNullOrEmpty() && it.actionIntent != null }
+        val leido = acciones.firstOrNull {
+            it !== respuesta && it.actionIntent != null && (
+                it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ ||
+                    Regex("(?i)(le[ií]d|mark as read)").containsMatchIn(it.title ?: "")
+                )
+        }
+        val botones = buildList {
+            if (respuesta != null) add(BotonTexto("Responder") {
+                RespuestaActivity.abrir(this@NotificacionesService, respuesta, titulo ?: nombreApp)
+            })
+            if (leido != null) add(BotonTexto("Marcar como leído") {
+                runCatching { leido.actionIntent.send() }
+            })
+        }
+        val contador = extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.size ?: 0
+
         val contenido = ContenidoIsla(
             icono = icono,
             iconoRedondo = foto != null,
@@ -86,6 +107,9 @@ class NotificacionesService : NotificationListenerService() {
             app = nombreApp,
             appIcono = runCatching { packageManager.getApplicationIcon(sbn.packageName) }.getOrNull(),
             hora = "ahora",
+            botones = botones,
+            contador = contador,
+            duracionMs = if (botones.isNotEmpty()) maxOf(Ajustes.duracionNotifMs(prefs), 6000L) else 0L,
         )
         IslaHub.mostrar(contenido)
     }
@@ -93,6 +117,34 @@ class NotificacionesService : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         vistas.remove(sbn.key)
         descargas.remove(sbn.key)
+    }
+
+    /** Navegación (Google Maps y similares): distancia, indicación y llegada en una tarjeta. */
+    private fun navegacion(sbn: StatusBarNotification, n: Notification) {
+        val prefs = Ajustes.prefs(this)
+        if (!Ajustes.notifActivas(prefs)) return
+        val ex = n.extras
+        val t = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val x = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        val sub = ex.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        val dist = Regex("""\d+([.,]\d+)?\s?(km|m|mi|ft)\b""").let { r ->
+            listOf(t, x).firstNotNullOfOrNull { r.find(it)?.value }
+        }
+        val indicacion = listOf(t, x).firstOrNull { it.isNotEmpty() && it != dist }
+            ?.let { s -> if (dist != null) s.replace(dist, "").trim(' ', '·', '-', ',') else s }
+            .orEmpty()
+        val firma = "$dist|$indicacion"
+        if (vistas[sbn.key] == firma) return
+        val primera = vistas[sbn.key] == null
+        vistas[sbn.key] = firma
+        IslaHub.llamada(
+            ContenidoIsla(
+                icono = null, iconoRedondo = false, titulo = dist ?: t, texto = indicacion, texto2 = sub,
+                nav = true, etiqueta = "nav", duracionMs = 5000L,
+                alTocar = { abrir(sbn) },
+            ),
+            crear = primera || dist == null || true,
+        )
     }
 
     /** Último porcentaje avisado por cada descarga. */

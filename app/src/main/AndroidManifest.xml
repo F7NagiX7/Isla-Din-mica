@@ -54,6 +54,17 @@
             android:exported="false"
             android:label="Historial y reglas" />
 
+        <activity
+            android:name=".ProbarActivity"
+            android:exported="false"
+            android:label="Probar" />
+
+        <activity
+            android:name=".RespuestaActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog" />
+
         <receiver
             android:name=".RelojReceiver"
             android:exported="false" />

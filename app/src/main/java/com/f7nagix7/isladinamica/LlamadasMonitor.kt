@@ -117,7 +117,7 @@ class LlamadasMonitor(private val ctx: Context) {
     private fun contenido(): ContenidoIsla {
         val sonando = estado == TelephonyManager.EXTRA_STATE_RINGING
         return ContenidoIsla(
-            icono = foto ?: ctx.getDrawable(R.drawable.ic_llamada),
+            icono = foto,
             iconoRedondo = foto != null,
             titulo = nombre ?: numero ?: if (sonando) "Llamada entrante" else "Llamada",
             texto = if (sonando) "Llamada entrante" else duracion(),

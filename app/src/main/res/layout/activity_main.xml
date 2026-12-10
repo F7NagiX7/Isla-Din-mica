@@ -184,6 +184,11 @@
                 android:id="@+id/btnHistorial"
                 style="@style/BotonPrincipal"
                 android:text="Historial y reglas por app" />
+
+            <Button
+                android:id="@+id/btnProbarIsla"
+                style="@style/BotonSec"
+                android:text="Probar la isla (ejemplos)" />
         </LinearLayout>
 
         <!-- 3a3. Llamadas -->
