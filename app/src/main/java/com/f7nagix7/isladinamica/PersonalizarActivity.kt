@@ -35,6 +35,7 @@ class PersonalizarActivity : Activity() {
     private lateinit var filaColores: LinearLayout
     private lateinit var txtColor: TextView
     private lateinit var swRebote: Switch
+    private lateinit var swCamara: Switch
 
     /** 0 = isla en reposo, 1 = expandida (en la vista previa). */
     private var progresoPrevia = 0f
@@ -104,6 +105,25 @@ class PersonalizarActivity : Activity() {
         }
         filaRebote.setOnClickListener { swRebote.toggle() }
 
+        // --- Sobre la cámara ---
+        val filaCamara = findViewById<View>(R.id.filaCamara)
+        filaCamara.findViewById<TextView>(R.id.filaTitulo).text = "Isla sobre la cámara"
+        filaCamara.findViewById<TextView>(R.id.filaDesc).text =
+            "Se centra en la cámara frontal y la música se reparte a sus lados. Ajusta con los deslizadores"
+        swCamara = filaCamara.findViewById(R.id.filaSwitch)
+        swCamara.isChecked = Ajustes.camaraActiva(prefs)
+        swCamara.setOnCheckedChangeListener { _, activo ->
+            prefs.edit().putBoolean(Ajustes.CAMARA_ACTIVA, activo).apply()
+            actualizarPrevia()
+        }
+        filaCamara.setOnClickListener { swCamara.toggle() }
+        deslizador(R.id.deslCamSep, "Separación de la cámara", Ajustes.CAMARA_SEP_DP,
+            Ajustes.SEP_MIN, Ajustes.SEP_MAX, Ajustes.DEF_CAMARA_SEP_DP) { "$it" }
+        deslizador(R.id.deslCamDx, "Ajuste horizontal", Ajustes.CAMARA_DX_DP,
+            Ajustes.AJUSTE_MIN, Ajustes.AJUSTE_MAX, 0) { "$it" }
+        deslizador(R.id.deslCamDy, "Ajuste vertical", Ajustes.CAMARA_DY_DP,
+            Ajustes.AJUSTE_MIN, Ajustes.AJUSTE_MAX, 0) { "$it" }
+
         findViewById<Button>(R.id.btnEditor).setOnClickListener {
             startActivity(Intent(this, EditorActivity::class.java))
         }
@@ -136,6 +156,7 @@ class PersonalizarActivity : Activity() {
         for ((clave, par) in barras) par.first.progress = prefs.getInt(clave, par.second)
         marcarPosicion(findViewById(R.id.grupoPosicion))
         swRebote.isChecked = Ajustes.rebote(prefs)
+        swCamara.isChecked = Ajustes.camaraActiva(prefs)
         actualizarPrevia()
     }
 
@@ -220,6 +241,7 @@ class PersonalizarActivity : Activity() {
         }
         marcarPosicion(findViewById(R.id.grupoPosicion))
         swRebote.isChecked = Ajustes.rebote(prefs)
+        swCamara.isChecked = Ajustes.camaraActiva(prefs)
         crearMuestrasColor()
         actualizarPrevia()
         Toast.makeText(this, "Valores restablecidos", Toast.LENGTH_SHORT).show()

@@ -74,10 +74,19 @@ object Ajustes {
     const val EVENTO_BATERIA_BAJA = "evento_bateria_baja"
     const val RELOJ_ACTIVO = "reloj_activo"
 
+    // Fase 7: isla sobre la cámara
+    const val CAMARA_ACTIVA = "camara_activa"
+    const val CAMARA_SEP_DP = "camara_sep_dp"
+    const val CAMARA_DX_DP = "camara_dx_dp"
+    const val CAMARA_DY_DP = "camara_dy_dp"
+    const val DEF_CAMARA_SEP_DP = 34
+    const val SEP_MIN = 16; const val SEP_MAX = 100
+    const val AJUSTE_MIN = -60; const val AJUSTE_MAX = 60
+
     /** Claves que «Restablecer» devuelve a su valor por defecto. */
     val CLAVES_APARIENCIA = arrayOf(
         ANCHO_DP, ALTO_DP, MARGEN_SUP_DP, POSICION, ESQUINAS_PCT, COLOR, OPACIDAD_PCT, DURACION_NOTIF_S,
-        CENTRO_X_DP, ANIM_VELOCIDAD_PCT, ANIM_REBOTE,
+        CENTRO_X_DP, ANIM_VELOCIDAD_PCT, ANIM_REBOTE, CAMARA_ACTIVA, CAMARA_SEP_DP, CAMARA_DX_DP, CAMARA_DY_DP,
     )
 
     fun prefs(ctx: Context): SharedPreferences =
@@ -121,4 +130,9 @@ object Ajustes {
     fun eventoCarga(p: SharedPreferences) = p.getBoolean(EVENTO_CARGA, true)
     fun eventoBateriaBaja(p: SharedPreferences) = p.getBoolean(EVENTO_BATERIA_BAJA, true)
     fun relojActivo(p: SharedPreferences) = p.getBoolean(RELOJ_ACTIVO, true)
+
+    fun camaraActiva(p: SharedPreferences) = p.getBoolean(CAMARA_ACTIVA, false)
+    fun camaraSepDp(p: SharedPreferences) = p.getInt(CAMARA_SEP_DP, DEF_CAMARA_SEP_DP)
+    fun camaraDxDp(p: SharedPreferences) = p.getInt(CAMARA_DX_DP, 0)
+    fun camaraDyDp(p: SharedPreferences) = p.getInt(CAMARA_DY_DP, 0)
 }

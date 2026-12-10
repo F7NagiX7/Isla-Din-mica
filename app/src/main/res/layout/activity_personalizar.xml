@@ -177,6 +177,29 @@
 
                 <TextView
                     style="@style/TituloTarjeta"
+                    android:text="Sobre la cámara" />
+
+                <include
+                    android:id="@+id/filaCamara"
+                    layout="@layout/fila_interruptor" />
+
+                <include
+                    android:id="@+id/deslCamSep"
+                    layout="@layout/fila_deslizador" />
+
+                <include
+                    android:id="@+id/deslCamDx"
+                    layout="@layout/fila_deslizador" />
+
+                <include
+                    android:id="@+id/deslCamDy"
+                    layout="@layout/fila_deslizador" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Tarjeta">
+
+                <TextView
+                    style="@style/TituloTarjeta"
                     android:text="Animaciones" />
 
                 <include

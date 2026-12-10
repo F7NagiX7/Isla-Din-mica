@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -164,8 +165,27 @@ class IslaController(private val context: Context) {
     private fun anchoReposo() = dp(Ajustes.anchoDp(prefs))
     private fun altoReposo() = dp(Ajustes.altoDp(prefs))
 
+    /** Zona de la cámara frontal (recorte superior), si el sistema la informa. */
+    private fun recorteCamara(): Rect? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return runCatching {
+            wm.currentWindowMetrics.windowInsets.displayCutout?.boundingRectTop
+        }.getOrNull()?.takeIf { !it.isEmpty }
+    }
+
+    private fun yBase(): Int {
+        if (!Ajustes.camaraActiva(prefs)) return dp(Ajustes.margenSupDp(prefs))
+        val centroY = recorteCamara()?.centerY() ?: (altoReposo() / 2 + dp(Ajustes.margenSupDp(prefs)))
+        return (centroY - altoReposo() / 2 + dp(Ajustes.camaraDyDp(prefs))).coerceAtLeast(0)
+    }
+
     private fun anchoCompacta(): Int {
         val pantalla = context.resources.displayMetrics.widthPixels
+        if (Ajustes.camaraActiva(prefs)) {
+            // Contenido a cada lado de la cámara: portada a la izquierda, onda a la derecha.
+            val lado = (altoReposo() * 1.7f).toInt()
+            return minOf(dp(Ajustes.camaraSepDp(prefs)) + 2 * lado, pantalla - dp(20))
+        }
         return minOf(anchoReposo() + dp(90), pantalla - dp(20))
     }
 
@@ -186,6 +206,11 @@ class IslaController(private val context: Context) {
         val pantalla = context.resources.displayMetrics.widthPixels
         val borde = dp(10)
         val lateral = dp(16)
+        if (Ajustes.camaraActiva(prefs)) {
+            val cx = (recorteCamara()?.centerX() ?: (pantalla / 2)) + dp(Ajustes.camaraDxDp(prefs))
+            val maxC = (pantalla - ancho).coerceAtLeast(0)
+            return (cx - ancho / 2).coerceIn(0, maxC)
+        }
         val x = when (Ajustes.posicion(prefs)) {
             Ajustes.POS_IZQUIERDA -> lateral
             Ajustes.POS_DERECHA -> pantalla - ancho - lateral
@@ -242,7 +267,7 @@ class IslaController(private val context: Context) {
     /** Lee los ajustes guardados y aplica el estado correcto (sin animar). */
     fun aplicarAjustes() {
         programarTick()
-        params.y = dp(Ajustes.margenSupDp(prefs))
+        params.y = yBase()
         vista?.let { aplicarApariencia(it) }
         val base = baseDeseada()
         if (base == Estado.OCULTA) {
