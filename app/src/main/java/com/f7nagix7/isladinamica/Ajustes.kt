@@ -83,6 +83,23 @@ object Ajustes {
     const val SEP_MIN = 16; const val SEP_MAX = 100
     const val AJUSTE_MIN = -60; const val AJUSTE_MAX = 60
 
+    // Fases 8 y 9: llamadas y eventos del sistema
+    const val LLAMADAS_ACTIVAS = "llamadas_activas"
+
+    class EventoSis(val clave: String, val titulo: String, val desc: String, val porDefecto: Boolean)
+
+    val EVENTOS_SIS = listOf(
+        EventoSis("ev_auriculares", "Auriculares y Bluetooth", "Al conectar o desconectar", true),
+        EventoSis("ev_sonido", "Modo de sonido", "Sonido, vibración o silencio", true),
+        EventoSis("ev_avion", "Modo avión", "Al activarlo o desactivarlo", true),
+        EventoSis("ev_wifi", "Wi-Fi", "Al encenderlo o apagarlo", false),
+        EventoSis("ev_usb", "USB", "Al conectar o desconectar un cable USB", false),
+        EventoSis("ev_ahorro", "Ahorro de batería", "Al activarlo o desactivarlo", true),
+        EventoSis("ev_nomolestar", "No molestar", "Al activarlo o desactivarlo", true),
+        EventoSis("ev_alarma", "Próxima alarma", "Cuando cambia la alarma programada", true),
+        EventoSis("ev_linterna", "Linterna", "Aviso con toque para apagar", true),
+    )
+
     /** Claves que «Restablecer» devuelve a su valor por defecto. */
     val CLAVES_APARIENCIA = arrayOf(
         ANCHO_DP, ALTO_DP, MARGEN_SUP_DP, POSICION, ESQUINAS_PCT, COLOR, OPACIDAD_PCT, DURACION_NOTIF_S,
@@ -135,4 +152,8 @@ object Ajustes {
     fun camaraSepDp(p: SharedPreferences) = p.getInt(CAMARA_SEP_DP, DEF_CAMARA_SEP_DP)
     fun camaraDxDp(p: SharedPreferences) = p.getInt(CAMARA_DX_DP, 0)
     fun camaraDyDp(p: SharedPreferences) = p.getInt(CAMARA_DY_DP, 0)
+
+    fun llamadasActivas(p: SharedPreferences) = p.getBoolean(LLAMADAS_ACTIVAS, true)
+    fun eventoSis(p: SharedPreferences, clave: String) =
+        p.getBoolean(clave, EVENTOS_SIS.firstOrNull { it.clave == clave }?.porDefecto ?: true)
 }

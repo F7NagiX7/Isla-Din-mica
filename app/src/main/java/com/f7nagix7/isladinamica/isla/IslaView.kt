@@ -172,7 +172,7 @@ class IslaView(context: Context) : View(context) {
         val celda = anchoCelda()
         val der = width - dp(10f)
         for (i in 0..2) {
-            if (tipo == CONTROLES_RELOJ && i == 0) continue
+            if ((tipo == CONTROLES_RELOJ || tipo == CONTROLES_LLAMADA) && i == 0) continue
             val ini = der - celda * (3 - i)
             if (x >= ini && x < ini + celda) return i
         }
@@ -185,7 +185,7 @@ class IslaView(context: Context) : View(context) {
         val pad = dp(12f)
         val tamIcono = minOf(h - pad * 2, dp(44f))
         val xTexto = pad + tamIcono + dp(12f)
-        val celdas = when (c.controles) { CONTROLES_MUSICA -> 3; CONTROLES_RELOJ -> 2; else -> 0 }
+        val celdas = when (c.controles) { CONTROLES_MUSICA -> 3; CONTROLES_RELOJ, CONTROLES_LLAMADA -> 2; else -> 0 }
         val reservaControles = if (celdas > 0) anchoCelda() * celdas + dp(4f) else 0f
         val anchoTexto = w - xTexto - pad * 1.5f - reservaControles
         if (anchoTexto <= 0) return
@@ -244,6 +244,23 @@ class IslaView(context: Context) : View(context) {
         val der = width - dp(10f)
         val cy = height / 2f
         val s = dp(8.5f)
+
+        if (tipo == CONTROLES_LLAMADA) {
+            val k = s * 0.7f
+            val c2 = der - celda * 0.5f
+            if (reproduciendo) {
+                // Sonando: X = colgar (celda 1), visto = contestar (celda 2)
+                val c1 = der - celda * 1.5f
+                canvas.drawLine(c1 - k, cy - k, c1 + k, cy + k, pincelOnda)
+                canvas.drawLine(c1 - k, cy + k, c1 + k, cy - k, pincelOnda)
+                canvas.drawLine(c2 - k, cy, c2 - k * 0.2f, cy + k * 0.8f, pincelOnda)
+                canvas.drawLine(c2 - k * 0.2f, cy + k * 0.8f, c2 + k, cy - k * 0.8f, pincelOnda)
+            } else {
+                canvas.drawLine(c2 - k, cy - k, c2 + k, cy + k, pincelOnda)
+                canvas.drawLine(c2 - k, cy + k, c2 + k, cy - k, pincelOnda)
+            }
+            return
+        }
 
         var cx: Float
         if (tipo == CONTROLES_MUSICA) {

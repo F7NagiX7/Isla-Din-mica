@@ -95,6 +95,25 @@ class MainActivity : Activity() {
             "El tiempo aparece en la isla mientras corre",
             Ajustes.RELOJ_ACTIVO, Ajustes.relojActivo(prefs)
         )
+        // --- Llamadas ---
+        configurarFila(
+            R.id.filaLlamadas, "Mostrar llamadas",
+            "Nombre y foto, contestar y colgar, duración",
+            Ajustes.LLAMADAS_ACTIVAS, Ajustes.llamadasActivas(prefs)
+        )
+        findViewById<Button>(R.id.btnPermisosLlamadas).setOnClickListener {
+            requestPermissions(permisosLlamadas().toTypedArray(), PEDIR_LLAMADAS)
+        }
+
+        // --- Eventos del sistema: un interruptor por evento ---
+        val cont = findViewById<LinearLayout>(R.id.contenedorEventos)
+        for (ev in Ajustes.EVENTOS_SIS) {
+            val fila = layoutInflater.inflate(R.layout.fila_interruptor, cont, false)
+            cont.addView(fila)
+            fila.id = View.generateViewId()
+            configurarFila(fila.id, ev.titulo, ev.desc, ev.clave, Ajustes.eventoSis(prefs, ev.clave))
+        }
+
         findViewById<Button>(R.id.btnReloj).setOnClickListener {
             startActivity(Intent(this, RelojActivity::class.java))
         }
@@ -170,7 +189,19 @@ class MainActivity : Activity() {
         fila.setOnClickListener { sw.toggle() }
     }
 
+    private fun permisosLlamadas(): List<String> = buildList {
+        add(Manifest.permission.READ_PHONE_STATE)
+        add(Manifest.permission.READ_CALL_LOG)
+        add(Manifest.permission.READ_CONTACTS)
+        add(Manifest.permission.ANSWER_PHONE_CALLS)
+        if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+    }
+
     private fun actualizarEstado() {
+        val faltan = permisosLlamadas().count { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        findViewById<TextView>(R.id.txtPermisosLlamadas).text =
+            if (faltan == 0) "● Permisos concedidos" else "○ Faltan $faltan permisos (teléfono, contactos, registro, contestar llamadas y Bluetooth)"
+
         val acc = IslaAccessibilityService.estaActivado(this)
         txtEstado.text = if (acc) "● Accesibilidad: activa (la isla funciona)"
                          else "○ Accesibilidad: inactiva (necesaria para ver la isla)"
@@ -219,6 +250,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PEDIR_LLAMADAS) actualizarEstado()
         if (requestCode == PEDIR_NOTIF && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             enviarPrueba()
         }
@@ -226,5 +258,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val PEDIR_NOTIF = 10
+        private const val PEDIR_LLAMADAS = 11
     }
 }

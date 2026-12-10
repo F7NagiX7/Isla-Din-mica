@@ -90,6 +90,8 @@ class IslaController(private val context: Context) {
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             when {
+                estado == Estado.EXPANDIDA && contenidoActual?.alBoton != null ->
+                    contenidoActual?.alBoton?.invoke(vista?.botonEn(e.x) ?: -1)
                 estado == Estado.EXPANDIDA && mostrandoMusica -> tocarMusica(e.x)
                 estado == Estado.EXPANDIDA && mostrandoReloj -> tocarReloj(e.x)
                 estado == Estado.EXPANDIDA -> {
@@ -283,6 +285,11 @@ class IslaController(private val context: Context) {
     /** Expande la isla mostrando un contenido durante unos segundos. */
     fun mostrarContenido(c: ContenidoIsla, esMusica: Boolean = false, esReloj: Boolean = false) {
         if (!Ajustes.islaActiva(prefs) || pausada) return
+        // Una llamada en curso tiene prioridad sobre avisos, música y reloj.
+        val actual = contenidoActual
+        if (estado == Estado.EXPANDIDA && actual?.persistente == true && !c.persistente &&
+            c.etiqueta != actual.etiqueta
+        ) return
         handler.removeCallbacks(colapsarTarea)
 
         val v = vista ?: agregarVentana(anchoReposo(), altoReposo(), alfaInicial = 0f, compacta = false)
@@ -295,7 +302,22 @@ class IslaController(private val context: Context) {
             anchoExpandida(), altoExpandida(), contenidoFinal = 1f, alfaFinal = 1f,
             duracion = Ajustes.duracion(prefs, 420), rebote = Ajustes.rebote(prefs)
         )
-        handler.postDelayed(colapsarTarea, tiempoExpandida())
+        if (!c.persistente) handler.postDelayed(colapsarTarea, tiempoExpandida())
+    }
+
+    /** Llamada: actualiza la isla en su lugar o, si [crear], la muestra. */
+    fun actualizarLlamada(c: ContenidoIsla, crear: Boolean) {
+        if (!Ajustes.islaActiva(prefs) || pausada) return
+        if (estado == Estado.EXPANDIDA && contenidoActual?.etiqueta == c.etiqueta) {
+            contenidoActual = c
+            vista?.contenido = c
+        } else if (crear) {
+            mostrarContenido(c)
+        }
+    }
+
+    fun finLlamada() {
+        if (estado == Estado.EXPANDIDA && contenidoActual?.etiqueta == "llamada") colapsar()
     }
 
     /** Vuelve a la base (reposo, compacta) o desaparece en modo «solo con notificaciones». */
@@ -425,6 +447,7 @@ class IslaController(private val context: Context) {
 
     private fun reiniciarTemporizador() {
         handler.removeCallbacks(colapsarTarea)
+        if (contenidoActual?.persistente == true) return
         handler.postDelayed(colapsarTarea, tiempoExpandida())
     }
 

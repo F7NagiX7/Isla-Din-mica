@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 const val CONTROLES_NINGUNO = 0
 const val CONTROLES_MUSICA = 1   // anterior, pausa/play, siguiente
 const val CONTROLES_RELOJ = 2    // pausa/reanudar, detener
+const val CONTROLES_LLAMADA = 3  // sonando: colgar (1) y contestar (2); en curso: colgar (2)
 
 /**
  * Lo que la isla muestra al expandirse.
@@ -21,6 +22,12 @@ class ContenidoIsla(
     val controles: Int = CONTROLES_NINGUNO,
     /** Para música y reloj: true = el botón del centro muestra «pausa». */
     val reproduciendo: Boolean = false,
+    /** true = no se cierra sola (llamadas). */
+    val persistente: Boolean = false,
+    /** Identifica el tipo de contenido para actualizarlo en su lugar. */
+    val etiqueta: String? = null,
+    /** Si existe, un toque sobre la isla llama aquí con el botón tocado (-1 = ninguno). */
+    val alBoton: ((Int) -> Unit)? = null,
 )
 
 /** Estado actual de la música y las acciones para controlarla. */
@@ -52,6 +59,15 @@ object IslaHub {
 
     fun mostrar(contenido: ContenidoIsla) {
         controlador?.mostrarContenido(contenido)
+    }
+
+    /** Llamada: actualiza en su lugar, o la muestra si [crear]. */
+    fun llamada(c: ContenidoIsla, crear: Boolean) {
+        controlador?.actualizarLlamada(c, crear)
+    }
+
+    fun finLlamada() {
+        controlador?.finLlamada()
     }
 
     fun vistaPrevia(activa: Boolean) {

@@ -1,11 +1,23 @@
 package com.f7nagix7.isladinamica
 
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
+import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.f7nagix7.isladinamica.isla.ContenidoIsla
 import com.f7nagix7.isladinamica.isla.IslaHub
 
@@ -34,7 +46,122 @@ class EventosSistema(private val ctx: Context) {
         }
     }
 
+    // ---- Eventos del sistema (Fase 9) ----
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var linterna = false
+    private var camaraId: String? = null
+
+    private val torch = object : CameraManager.TorchCallback() {
+        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+            if (enabled == linterna) return
+            linterna = enabled
+            camaraId = cameraId
+            if (!enabled || !Ajustes.eventoSis(prefs, "ev_linterna")) return
+            IslaHub.mostrar(
+                ContenidoIsla(
+                    icono = ctx.getDrawable(R.drawable.ic_linterna), iconoRedondo = false,
+                    titulo = "Linterna", texto = "Toca para apagar",
+                    alTocar = {
+                        runCatching {
+                            ctx.getSystemService(CameraManager::class.java).setTorchMode(cameraId, false)
+                        }
+                    },
+                )
+            )
+        }
+    }
+
+    private fun aviso(clave: String, icono: Int, titulo: String, texto: String) {
+        if (!Ajustes.eventoSis(prefs, clave)) return
+        IslaHub.mostrar(
+            ContenidoIsla(ctx.getDrawable(icono), false, titulo, texto)
+        )
+    }
+
+    private val receptorSistema = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            // Algunos avisos son «pegajosos» y llegan al registrarse: no se muestran.
+            if (isInitialStickyBroadcast) return
+            when (i.action) {
+                Intent.ACTION_HEADSET_PLUG -> {
+                    val on = i.getIntExtra("state", 0) == 1
+                    aviso("ev_auriculares", R.drawable.ic_auriculares, "Auriculares",
+                        if (on) "Conectados" else "Desconectados")
+                }
+                BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                    val on = i.action == BluetoothDevice.ACTION_ACL_CONNECTED
+                    @Suppress("DEPRECATION")
+                    val d = i.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                    val nombre = try { d?.name } catch (e: SecurityException) { null }
+                    aviso("ev_auriculares", R.drawable.ic_auriculares, nombre ?: "Bluetooth",
+                        if (on) "Conectado" else "Desconectado")
+                }
+                AudioManager.RINGER_MODE_CHANGED_ACTION -> {
+                    val t = when (i.getIntExtra(AudioManager.EXTRA_RINGER_MODE, 2)) {
+                        AudioManager.RINGER_MODE_SILENT -> "Silencio"
+                        AudioManager.RINGER_MODE_VIBRATE -> "Vibración"
+                        else -> "Sonido"
+                    }
+                    aviso("ev_sonido", R.drawable.ic_info, "Modo de sonido", t)
+                }
+                Intent.ACTION_AIRPLANE_MODE_CHANGED -> {
+                    val on = i.getBooleanExtra("state", false)
+                    aviso("ev_avion", R.drawable.ic_info, "Modo avión", if (on) "Activado" else "Desactivado")
+                }
+                WifiManager.WIFI_STATE_CHANGED_ACTION -> {
+                    when (i.getIntExtra(WifiManager.EXTRA_WIFI_STATE, -1)) {
+                        WifiManager.WIFI_STATE_ENABLED -> aviso("ev_wifi", R.drawable.ic_info, "Wi-Fi", "Activado")
+                        WifiManager.WIFI_STATE_DISABLED -> aviso("ev_wifi", R.drawable.ic_info, "Wi-Fi", "Desactivado")
+                    }
+                }
+                "android.hardware.usb.action.USB_STATE" -> {
+                    val on = i.getBooleanExtra("connected", false)
+                    aviso("ev_usb", R.drawable.ic_info, "USB", if (on) "Conectado" else "Desconectado")
+                }
+                PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
+                    val on = ctx.getSystemService(PowerManager::class.java).isPowerSaveMode
+                    aviso("ev_ahorro", R.drawable.ic_bateria_baja, "Ahorro de batería",
+                        if (on) "Activado" else "Desactivado")
+                }
+                NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> {
+                    val f = ctx.getSystemService(NotificationManager::class.java).currentInterruptionFilter
+                    aviso("ev_nomolestar", R.drawable.ic_info, "No molestar",
+                        if (f == NotificationManager.INTERRUPTION_FILTER_ALL) "Desactivado" else "Activado")
+                }
+                AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> {
+                    val a = ctx.getSystemService(AlarmManager::class.java).nextAlarmClock ?: return
+                    val hora = SimpleDateFormat("EEE HH:mm", Locale("es")).format(Date(a.triggerTime))
+                    aviso("ev_alarma", R.drawable.ic_temporizador, "Próxima alarma", hora)
+                }
+            }
+        }
+    }
+
+    private fun registrarSistema() {
+        val f = IntentFilter().apply {
+            addAction(Intent.ACTION_HEADSET_PLUG)
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+            addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
+            addAction("android.hardware.usb.action.USB_STATE")
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            ctx.registerReceiver(receptorSistema, f, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            ctx.registerReceiver(receptorSistema, f)
+        }
+        runCatching { ctx.getSystemService(CameraManager::class.java).registerTorchCallback(torch, handler) }
+    }
+
     fun iniciar() {
+        registrarSistema()
         val filtro = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -56,6 +183,8 @@ class EventosSistema(private val ctx: Context) {
 
     fun detener() {
         runCatching { ctx.unregisterReceiver(receptor) }
+        runCatching { ctx.unregisterReceiver(receptorSistema) }
+        runCatching { ctx.getSystemService(CameraManager::class.java).unregisterTorchCallback(torch) }
     }
 
     private fun nivel(i: Intent): Int {

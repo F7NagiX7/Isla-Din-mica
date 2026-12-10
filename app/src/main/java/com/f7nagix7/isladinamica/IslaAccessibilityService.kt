@@ -18,6 +18,7 @@ class IslaAccessibilityService : AccessibilityService(),
 
     private var controlador: IslaController? = null
     private var eventos: EventosSistema? = null
+    private var llamadas: LlamadasMonitor? = null
     private lateinit var prefs: SharedPreferences
 
     override fun onServiceConnected() {
@@ -29,6 +30,7 @@ class IslaAccessibilityService : AccessibilityService(),
             IslaHub.controlador = it
         }
         eventos = EventosSistema(this).also { it.iniciar() }
+        llamadas = LlamadasMonitor(this).also { it.iniciar() }
     }
 
     // Cualquier cambio en los ajustes se refleja al instante en la isla.
@@ -46,6 +48,8 @@ class IslaAccessibilityService : AccessibilityService(),
         if (::prefs.isInitialized) prefs.unregisterOnSharedPreferenceChangeListener(this)
         eventos?.detener()
         eventos = null
+        llamadas?.detener()
+        llamadas = null
         if (IslaHub.controlador === controlador) IslaHub.controlador = null
         controlador?.ocultar()
         controlador = null
