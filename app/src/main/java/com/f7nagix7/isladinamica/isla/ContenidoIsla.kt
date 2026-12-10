@@ -28,6 +28,12 @@ class ContenidoIsla(
     val etiqueta: String? = null,
     /** Si existe, un toque sobre la isla llama aquí con el botón tocado (-1 = ninguno). */
     val alBoton: ((Int) -> Unit)? = null,
+    /** Notificaciones: nombre de la app, su icono y la hora, para la fila superior. */
+    val app: String? = null,
+    val appIcono: Drawable? = null,
+    val hora: String? = null,
+    /** Música: datos para dibujar la barra de progreso. */
+    val musica: DatosMusica? = null,
 )
 
 /** Estado actual de la música y las acciones para controlarla. */
@@ -40,6 +46,11 @@ class DatosMusica(
     val pausaPlay: () -> Unit,
     val siguiente: () -> Unit,
     val abrir: () -> Unit,
+    val posicionMs: Long = 0L,
+    val duracionMs: Long = 0L,
+    val velocidad: Float = 1f,
+    /** SystemClock.elapsedRealtime() del momento en que se leyó la posición. */
+    val marca: Long = 0L,
 )
 
 /**

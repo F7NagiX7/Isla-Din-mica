@@ -83,6 +83,9 @@ class NotificacionesService : NotificationListenerService() {
             titulo = if (titulo.isNullOrEmpty()) nombreApp else titulo,
             texto = texto ?: "",
             alTocar = { abrir(sbn) },
+            app = nombreApp,
+            appIcono = runCatching { packageManager.getApplicationIcon(sbn.packageName) }.getOrNull(),
+            hora = "ahora",
         )
         IslaHub.mostrar(contenido)
     }

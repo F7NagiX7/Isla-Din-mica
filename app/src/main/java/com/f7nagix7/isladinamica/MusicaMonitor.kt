@@ -125,6 +125,11 @@ class MusicaMonitor(private val ctx: Context) {
             pausaPlay = { runCatching { if (sonando(c)) tc.pause() else tc.play() } },
             siguiente = { runCatching { tc.skipToNext() } },
             abrir = { abrir(c) },
+            posicionMs = c.playbackState?.position?.coerceAtLeast(0L) ?: 0L,
+            duracionMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0L) ?: 0L,
+            velocidad = c.playbackState?.playbackSpeed?.takeIf { it > 0f } ?: 1f,
+            marca = c.playbackState?.lastPositionUpdateTime?.takeIf { it > 0L }
+                ?: android.os.SystemClock.elapsedRealtime(),
         )
         IslaHub.actualizarMusica(datos, cambioPista, empezo)
     }

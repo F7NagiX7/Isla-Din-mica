@@ -91,8 +91,8 @@ class IslaController(private val context: Context) {
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             when {
                 estado == Estado.EXPANDIDA && contenidoActual?.alBoton != null ->
-                    contenidoActual?.alBoton?.invoke(vista?.botonEn(e.x) ?: -1)
-                estado == Estado.EXPANDIDA && mostrandoMusica -> tocarMusica(e.x)
+                    contenidoActual?.alBoton?.invoke(vista?.botonEn(e.x, e.y) ?: -1)
+                estado == Estado.EXPANDIDA && mostrandoMusica -> tocarMusica(e.x, e.y)
                 estado == Estado.EXPANDIDA && mostrandoReloj -> tocarReloj(e.x)
                 estado == Estado.EXPANDIDA -> {
                     contenidoActual?.alTocar?.invoke()
@@ -195,10 +195,20 @@ class IslaController(private val context: Context) {
 
     private fun anchoExpandida(): Int {
         val pantalla = context.resources.displayMetrics.widthPixels
-        return minOf(pantalla - dp(20), dp(380))
+        return minOf(pantalla - dp(20), dp(420))
     }
 
-    private fun altoExpandida() = dp(68)
+    /** Altura de la isla expandida según lo que muestra (música, llamada, notificación, aviso). */
+    private fun altoExpandida(c: ContenidoIsla?): Int {
+        val cam = altoReposo()
+        return when {
+            c == null -> dp(72)
+            c.controles == CONTROLES_MUSICA && c.musica != null -> cam / 2 + dp(162)
+            c.controles == CONTROLES_LLAMADA -> cam / 2 + dp(76)
+            c.app != null -> cam + dp(74)
+            else -> dp(72)
+        }
+    }
 
     /**
      * Posición horizontal para un ancho dado. Al expandirse, la isla crece
@@ -228,6 +238,7 @@ class IslaController(private val context: Context) {
 
     /** Aplica color, transparencia y esquinas a la vista. */
     private fun aplicarApariencia(v: IslaView) {
+        v.altoCamara = altoReposo().toFloat()
         v.colorFondo = Ajustes.colorConOpacidad(prefs)
         v.redondez = Ajustes.redondez(prefs)
     }
@@ -299,7 +310,7 @@ class IslaController(private val context: Context) {
         contenidoActual = c
         estado = Estado.EXPANDIDA
         animarA(
-            anchoExpandida(), altoExpandida(), contenidoFinal = 1f, alfaFinal = 1f,
+            anchoExpandida(), altoExpandida(c), contenidoFinal = 1f, alfaFinal = 1f,
             duracion = Ajustes.duracion(prefs, 420), rebote = Ajustes.rebote(prefs)
         )
         if (!c.persistente) handler.postDelayed(colapsarTarea, tiempoExpandida())
@@ -393,6 +404,7 @@ class IslaController(private val context: Context) {
         alTocar = { d.abrir() },
         controles = CONTROLES_MUSICA,
         reproduciendo = d.reproduciendo,
+        musica = d,
     )
 
     private fun mostrarMusica() {
@@ -401,9 +413,9 @@ class IslaController(private val context: Context) {
     }
 
     /** Toque dentro de la isla con música expandida: un botón, o abrir el reproductor. */
-    private fun tocarMusica(x: Float) {
+    private fun tocarMusica(x: Float, y: Float) {
         val d = musica ?: return
-        when (vista?.botonEn(x) ?: -1) {
+        when (vista?.botonEn(x, y) ?: -1) {
             0 -> { d.anterior(); reiniciarTemporizador() }
             1 -> { d.pausaPlay(); reiniciarTemporizador() }
             2 -> { d.siguiente(); reiniciarTemporizador() }
