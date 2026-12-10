@@ -95,6 +95,16 @@ class MainActivity : Activity() {
             "El tiempo aparece en la isla mientras corre",
             Ajustes.RELOJ_ACTIVO, Ajustes.relojActivo(prefs)
         )
+        // --- Descargas, historial y reglas ---
+        configurarFila(
+            R.id.filaDescargas, "Mostrar progreso de descargas",
+            "Aviso al empezar, a la mitad y al terminar",
+            Ajustes.DESCARGAS_ACTIVAS, Ajustes.descargasActivas(prefs)
+        )
+        findViewById<Button>(R.id.btnHistorial).setOnClickListener {
+            startActivity(Intent(this, HistorialActivity::class.java))
+        }
+
         // --- Llamadas ---
         configurarFila(
             R.id.filaLlamadas, "Mostrar llamadas",

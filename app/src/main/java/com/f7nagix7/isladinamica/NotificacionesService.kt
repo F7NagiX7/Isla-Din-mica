@@ -42,6 +42,8 @@ class NotificacionesService : NotificationListenerService() {
         if (!Ajustes.notifActivas(prefs)) return
 
         val n = sbn.notification
+        if (sbn.packageName in Ajustes.silenciadas(prefs)) return
+        if (progresoDescarga(sbn, n, prefs)) return
         if (!esMostrable(sbn, n, mapa)) return
 
         val extras = n.extras
@@ -58,6 +60,10 @@ class NotificacionesService : NotificationListenerService() {
         if (anterior == firma) return
         if (anterior != null && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE) != 0) return
         vistas[sbn.key] = firma
+
+        Historial.agregar(
+            this, Historial.Entrada(sbn.packageName, nombreApp, titulo ?: "", texto ?: "", System.currentTimeMillis())
+        )
 
         // Importancia alta = Android también muestra su ventana emergente (aviso doble).
         // Se recuerda la app para ofrecer quitar esa ventana desde la pantalla principal.
@@ -83,6 +89,43 @@ class NotificacionesService : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         vistas.remove(sbn.key)
+        descargas.remove(sbn.key)
+    }
+
+    /** Último porcentaje avisado por cada descarga. */
+    private val descargas = HashMap<String, Int>()
+
+    /**
+     * Notificaciones con barra de progreso (descargas): la isla avisa al empezar, a la mitad y al
+     * terminar, y actualiza el porcentaje en su lugar. Devuelve true si la notificación era de progreso.
+     */
+    private fun progresoDescarga(
+        sbn: StatusBarNotification, n: Notification, prefs: android.content.SharedPreferences,
+    ): Boolean {
+        val ex = n.extras
+        val max = ex.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+        if (max <= 0 || ex.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)) return false
+        if (sbn.packageName == packageName) return false
+        if (!Ajustes.descargasActivas(prefs)) return true
+        val pct = (ex.getInt(Notification.EXTRA_PROGRESS, 0) * 100L / max).toInt().coerceIn(0, 100)
+        val previo = descargas[sbn.key]
+        val nuevo = previo == null
+        val mitad = previo != null && previo < 50 && pct >= 50 && pct < 100
+        val fin = pct >= 100 && (previo ?: 0) < 100
+        descargas[sbn.key] = pct
+        val titulo = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+            .takeUnless { it.isNullOrEmpty() } ?: nombreApp(sbn.packageName)
+        val icono = runCatching { packageManager.getApplicationIcon(sbn.packageName) }.getOrNull()
+        IslaHub.llamada(
+            ContenidoIsla(
+                icono = icono, iconoRedondo = false,
+                titulo = if (fin) "Descarga completa" else titulo,
+                texto = if (fin) titulo else "Descargando · $pct %",
+                etiqueta = "descarga",
+            ),
+            crear = nuevo || mitad || fin,
+        )
+        return true
     }
 
     private fun esMostrable(sbn: StatusBarNotification, n: Notification, mapa: RankingMap?): Boolean {

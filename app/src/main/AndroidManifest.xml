@@ -49,6 +49,11 @@
             android:exported="false"
             android:label="Temporizador y cronómetro" />
 
+        <activity
+            android:name=".HistorialActivity"
+            android:exported="false"
+            android:label="Historial y reglas" />
+
         <receiver
             android:name=".RelojReceiver"
             android:exported="false" />

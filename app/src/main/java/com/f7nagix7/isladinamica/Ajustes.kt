@@ -83,6 +83,10 @@ object Ajustes {
     const val SEP_MIN = 16; const val SEP_MAX = 100
     const val AJUSTE_MIN = -60; const val AJUSTE_MAX = 60
 
+    // Fase 10: reglas por app y descargas
+    const val APPS_SILENCIADAS = "apps_silenciadas"
+    const val DESCARGAS_ACTIVAS = "descargas_activas"
+
     // Fases 8 y 9: llamadas y eventos del sistema
     const val LLAMADAS_ACTIVAS = "llamadas_activas"
 
@@ -156,4 +160,7 @@ object Ajustes {
     fun llamadasActivas(p: SharedPreferences) = p.getBoolean(LLAMADAS_ACTIVAS, true)
     fun eventoSis(p: SharedPreferences, clave: String) =
         p.getBoolean(clave, EVENTOS_SIS.firstOrNull { it.clave == clave }?.porDefecto ?: true)
+    fun silenciadas(p: SharedPreferences): Set<String> =
+        p.getStringSet(APPS_SILENCIADAS, emptySet()) ?: emptySet()
+    fun descargasActivas(p: SharedPreferences) = p.getBoolean(DESCARGAS_ACTIVAS, true)
 }

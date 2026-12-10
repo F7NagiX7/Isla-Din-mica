@@ -169,6 +169,23 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- 3a2b. Descargas, historial y reglas -->
+        <LinearLayout style="@style/Tarjeta">
+
+            <TextView
+                style="@style/TituloTarjeta"
+                android:text="Descargas, historial y reglas" />
+
+            <include
+                android:id="@+id/filaDescargas"
+                layout="@layout/fila_interruptor" />
+
+            <Button
+                android:id="@+id/btnHistorial"
+                style="@style/BotonPrincipal"
+                android:text="Historial y reglas por app" />
+        </LinearLayout>
+
         <!-- 3a3. Llamadas -->
         <LinearLayout style="@style/Tarjeta">
 
