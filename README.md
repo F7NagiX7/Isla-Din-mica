@@ -119,23 +119,21 @@ Solo se copian ideas de funciones; el código es propio.
 - ✅ Música y reloj compactos se reparten a los lados de la cámara (portada izquierda, onda derecha)
 - ✅ Calibración con deslizadores: separación, ajuste horizontal y vertical (se ve en la isla real al instante)
 
-### Fase 8: Llamadas ⏳
-- ⏳ Llamada entrante: foto y nombre del contacto, botones de contestar y colgar
-- ⏳ Llamada en curso: duración y colgar desde la isla
-- ⏳ Permisos pedidos al usuario: teléfono, contactos, registro de llamadas, contestar llamadas
+### Fase 8: Llamadas ✅
+- ✅ Llamada entrante: nombre y foto del contacto, botones para colgar y contestar
+- ✅ Llamada en curso: duración en vivo y colgar desde la isla
+- ✅ Llamada perdida: aviso corto. La llamada tiene prioridad sobre avisos, música y reloj
+- ✅ Permisos pedidos desde la app: teléfono, registro de llamadas, contactos, contestar llamadas y Bluetooth
 
-### Fase 9: Más eventos del sistema ⏳
-- ⏳ Auriculares conectados (con su batería), modo de sonido (silencio, vibrar, sonido), modo avión
-- ⏳ Wi-Fi, zona Wi-Fi, USB, ahorro de batería, No molestar, próxima alarma
-- ⏳ Cada evento con su propio interruptor
+### Fase 9: Eventos del sistema y linterna ✅
+- ✅ Auriculares y Bluetooth, modo de sonido, modo avión, Wi-Fi, USB, ahorro de batería, No molestar, próxima alarma
+- ✅ Linterna: aviso con toque para apagar
+- ✅ Un interruptor por cada evento (Wi-Fi y USB vienen apagados)
 
-### Fase 10: Más actividades ⏳
-- ⏳ Descargas: icono de la app con anillo de progreso
-- ⏳ Linterna con toque para apagar
-- ⏳ Navegación, viajes y entregas (flecha de giro, distancia y hora de llegada, leídos de la notificación)
-- ⏳ Notificaciones con botones de responder y marcar como leído
-- ⏳ Historial de notificaciones
-- ⏳ Reglas por app: qué apps muestran notificación y cuáles no
+### Fase 10: Descargas, historial y reglas por app ✅
+- ✅ Descargas: aviso al empezar, a la mitad y al terminar, con porcentaje
+- ✅ Historial de las últimas 40 notificaciones
+- ✅ Reglas por app: apagar una app para que no use la isla
 
 ### Fase 11: Pulido final ⏳
 - ⏳ Segunda actividad en una burbuja junto a la isla (ej. música y temporizador a la vez)
@@ -149,3 +147,7 @@ Solo se copian ideas de funciones; el código es propio.
 - Letras sincronizadas: necesitan internet y más memoria
 - Pagos NFC, desbloqueo facial con Shizuku, Liquid Glass, actualizaciones automáticas: dependen de permisos especiales o de funciones que no son fiables entre teléfonos
 - Jetpack Compose: haría el APK decenas de veces más pesado (60 KB frente a unos 3 MB)
+
+### Pendiente (sin hacer todavía)
+- ⏳ Navegación/viajes/entregas, responder y marcar como leído desde la isla, batería de los auriculares
+- ⏳ Segunda burbuja de actividad, gestos configurables, ocultar en pantalla completa, servicio fijo opcional
